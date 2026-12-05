@@ -76,7 +76,8 @@ function SpeedControl() {
             whileTap={reduced ? undefined : { scale: 0.96 }} transition={PRESS}
             onClick={() => { uiTap(); setSpeed(v) }}
             style={{
-              width: 48, height: 48, border: 'none', padding: 0, cursor: 'pointer',
+              // 44 wide (2.2): four of them plus settings and the lap counter must fit a 360px phone.
+              width: 44, height: 48, border: 'none', padding: 0, cursor: 'pointer',
               background: on ? 'var(--volt)' : 'var(--grape)',
               color: on ? 'var(--ink)' : 'var(--lilac)',
               fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 18,
@@ -122,8 +123,10 @@ export function StatusBar() {
           <span data-testid="lap-reserve" aria-hidden="true" style={{ visibility: 'hidden' }}>{'0'.repeat(Math.max(0, String(raceState.totalLaps).length - String(raceState.lap + 1).length))}</span>
         </div>
       </div>
+      {/* The SC meter lives on the track band (TrackBand), not here: with it in
+          this cluster the row was 382px wide and covered the lap counter on
+          every phone under ~450px (2.2 plan, finding 1). */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-        <ScOutlook />
         <SpeedControl />
         <SettingsPanel />
       </div>
@@ -150,6 +153,11 @@ function TrackBand({ live }: { live: boolean }) {
             <TrackCanvas />
           </CanvasBoundary>
         </div>
+        {live && (
+          <div style={{ position: 'absolute', left: 10, bottom: 10 }}>
+            <ScOutlook cardAlign="left" />
+          </div>
+        )}
         {live && (
           <div style={{ position: 'absolute', right: 10, bottom: 22 }}>
             <WeatherChip expanded={weatherOpen} onToggle={() => setWeatherOpen(o => !o)} />

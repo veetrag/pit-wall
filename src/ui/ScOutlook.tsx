@@ -58,7 +58,8 @@ export function useScChanceLine(): string | null {
   return o && o.kind === 'clear' ? `SC CHANCE NEXT ${o.horizon} LAPS: ${Math.round(o.chance * 100)}%` : null
 }
 
-export function ScOutlook() {
+/** `cardAlign`: which edge the reasons card lines up with (left when the meter sits at the screen's left edge). */
+export function ScOutlook({ cardAlign = 'right' }: { cardAlign?: 'left' | 'right' } = {}) {
   const o = useLapOutlook()
   const [open, setOpen] = useState(false)
   const reduced = useReducedMotion()
@@ -114,7 +115,7 @@ export function ScOutlook() {
       <AnimatePresence>
         {showCard && o.kind === 'clear' && (
           <motion.div ref={cardRef} tabIndex={-1} {...snapIn(reduced)} role="dialog" aria-label="Safety car outlook" className="slant-md"
-            style={{ position: 'absolute', top: 50, right: 0, zIndex: 20, width: 240, padding: 12, background: 'var(--night)',
+            style={{ position: 'absolute', top: 50, ...(cardAlign === 'left' ? { left: 0 } : { right: 0 }), zIndex: 20, width: 240, padding: '12px 16px 12px 22px', background: 'var(--night)',
               border: '1px solid var(--dusk)', color: 'var(--lilac)', fontFamily: 'var(--font-body)', fontSize: 13,
               display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ color: 'var(--white)', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>

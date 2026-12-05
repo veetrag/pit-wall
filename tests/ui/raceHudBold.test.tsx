@@ -112,4 +112,16 @@ describe('race HUD in Race Day Bold', () => {
     expect(c.textContent).toMatch(/^L\d+\/\d+$/)
     expect(screen.getByTestId('lap-reserve')).toBeTruthy()
   })
+  // 2.2 finding 1: the header's right cluster must fit a 360px phone beside the lap counter.
+  it('the header holds no SC meter and its fixed-width controls fit a 360px phone', () => {
+    act(() => { useRaceStore.setState({ phase: 'racing' }) })
+    render(<StatusBar />)
+    expect(screen.queryByRole('button', { name: /safety car/i })).toBeNull()
+    const speed = screen.getByRole('group', { name: 'Race speed' })
+    const widths = Array.from(speed.querySelectorAll('button')).map(b => parseInt((b as HTMLElement).style.width, 10))
+    expect(widths.every(w => w >= 44)).toBe(true)
+    // 4 speed buttons + 3 gaps of 2 + settings 48 + cluster gap 6 + lap counter ~84 + row gap 8 + padding 24
+    const total = widths.reduce((a, b) => a + b, 0) + 3 * 2 + 48 + 6 + 84 + 8 + 24
+    expect(total).toBeLessThanOrEqual(360)
+  })
 })
