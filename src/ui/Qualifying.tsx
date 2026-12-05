@@ -6,7 +6,7 @@ import { useCareerStore } from '@state/careerStore'
 import { useSeasonStore } from '@state/seasonStore'
 import { useSettingsStore } from '@state/settingsStore'
 import { loadGameData } from '@data/validators'
-import { openingTimeline, type WeatherState } from '@engine/index'
+import { openingTimeline, softestFor, type WeatherState } from '@engine/index'
 import type { Compound, AttackLevel, QualifyingLap } from '@engine/index'
 import { useUiTap } from '@hooks/useUiTap'
 import { ScreenFrame, ScreenHeader, Pill, TraitPills, TyreChip, KitButton, StandingRow, TYRE_COLOR, TYRE_NAME, PRESS } from '@ui/kit'
@@ -35,6 +35,11 @@ export function computeQualifyingWeather(circuitId: string, laps: number, seed: 
   if (!spec) return 'DRY'
   const timeline = openingTimeline({ laps, circuit: spec, tuning: GAME_DATA.tuning, seed, dryStart, allDry })
   return timeline[0] ?? 'DRY'
+}
+
+/** The tyre a sensible strategist would qualify on: the AI's own rule (engine/qualifying softestFor). */
+export function defaultQualifyingCompound(weather: WeatherState): Compound {
+  return softestFor(weather)
 }
 
 function formatDelta(v: number): string {
@@ -73,7 +78,10 @@ export function Qualifying() {
 
   const availableCompounds = weather === 'DRY' ? DRY_COMPOUNDS : [...DRY_COMPOUNDS, ...WET_COMPOUNDS]
 
-  const [compound, setCompound] = useState<Compound>('M')
+  // 2.2 finding 3: default to the tyre for the conditions. Medium was the
+  // "naive AI" choice and put the best car on the grid P10 for a player who
+  // took the defaults in race 1. SIMULATE keeps medium, as the spec defines.
+  const [compound, setCompound] = useState<Compound>(() => defaultQualifyingCompound(weather))
   const [attack, setAttack] = useState<AttackLevel>('balanced')
 
   const q = GAME_DATA.tuning.qualifying

@@ -57,7 +57,7 @@ function qualifyingCar(
 }
 
 /** The softest compound legal for these conditions. */
-function softestFor(weather: WeatherState): Compound {
+export function softestFor(weather: WeatherState): Compound {
   if (weather === 'WET') return 'W'
   if (weather === 'DAMP') return 'I'
   return 'S'

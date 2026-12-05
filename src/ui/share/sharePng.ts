@@ -19,12 +19,12 @@ function base64Of(blob: Blob): Promise<string> {
  * Nothing leaves the device except what the player chooses to share.
  * Never throws: every failure is an outcome.
  */
-export async function sharePng(blob: Blob, fileName: string, title: string): Promise<ShareOutcome> {
+export async function sharePng(blob: Blob, fileName: string, title: string, text?: string): Promise<ShareOutcome> {
   try {
     if (Capacitor.isNativePlatform()) {
       const { uri } = await Filesystem.writeFile({ path: fileName, data: await base64Of(blob), directory: Directory.Cache })
       try {
-        await Share.share({ title, files: [uri], dialogTitle: title })
+        await Share.share({ title, files: [uri], dialogTitle: title, ...(text ? { text } : {}) })
         return 'shared'
       } catch (e) {
         return /cancel/i.test(String(e)) ? 'cancelled' : 'failed'

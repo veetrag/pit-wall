@@ -42,3 +42,15 @@ describe('sharePng (spec 1.6 §6)', () => {
     expect(await sharePng(blob(), 'a.png', 't')).toBe('failed')
   })
 })
+
+describe('2.2: the share carries the Play link', () => {
+  it('passes share text through to the system sheet when given', async () => {
+    const { sharePng } = await import('@ui/share/sharePng')
+    const { SHARE_TEXT, PLAY_STORE_URL } = await import('@ui/share/shareCard')
+    expect(SHARE_TEXT).toContain(PLAY_STORE_URL)
+    expect(PLAY_STORE_URL).toMatch(/id=com\.veetrag\.pitwall$/)
+    native.on = true
+    await sharePng(blob(), 'card.png', 'My Pit Wall result', SHARE_TEXT)
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ text: SHARE_TEXT }))
+  })
+})

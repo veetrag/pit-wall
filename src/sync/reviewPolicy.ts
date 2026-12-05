@@ -20,3 +20,26 @@ export function shouldAskForReview(m: ReviewMoment): boolean {
   if (m.alreadyAsked) return false
   return m.championshipPosition === 1
 }
+
+/**
+ * 2.2: an earlier happy moment. Winning a championship takes 12 races, and with
+ * a handful of players nobody had got there, so the game had no ratings at all.
+ * A Grand Prix podium is unambiguously a good moment; three races in means the
+ * player has seen enough of the game to judge it. Still once per install, and
+ * still never after a loss or a DNF.
+ */
+export const MIN_RACES_BEFORE_REVIEW = 3
+
+export interface RaceReviewMoment {
+  /** Finishing position in the Grand Prix just completed, 1-based. */
+  position: number
+  retired: boolean
+  /** Career races completed, including this one. */
+  racesCompleted: number
+  alreadyAsked: boolean
+}
+
+export function shouldAskAfterRace(m: RaceReviewMoment): boolean {
+  if (m.alreadyAsked || m.retired) return false
+  return m.position <= 3 && m.racesCompleted >= MIN_RACES_BEFORE_REVIEW
+}

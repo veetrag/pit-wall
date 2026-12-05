@@ -87,6 +87,16 @@ const REMOTE = /\bhttps?:\/\/(?!localhost)[a-z0-9]/i
  */
 const XMLNS = /\bxmlns(:[a-z]+)?=["'][^"']*["']/gi
 
+/*
+ * Exact lines that hold a URL as TEXT the player can share, never a resource
+ * the app requests. Matched by file AND full line, so a second URL in the same
+ * file, or this one used for a fetch somewhere else, is still caught.
+ * 2.2: the Play listing link handed to the system share sheet.
+ */
+const SHARE_TEXT_LINES = new Set([
+  "src/ui/share/shareCard.ts::export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.veetrag.pitwall'",
+])
+
 describe('the app fetches nothing at runtime', () => {
   it('NO SHIPPED SOURCE REFERENCES A REMOTE URL', () => {
     const offenders: string[] = []
@@ -94,6 +104,8 @@ describe('the app fetches nothing at runtime', () => {
       const isTs = /\.tsx?$/.test(path)
       for (const [i, raw] of stripComments(readFileSync(path, 'utf8'), isTs).entries()) {
         const line = raw.replace(XMLNS, '')
+        const rel = path.replace(ROOT + '/', '')
+        if (SHARE_TEXT_LINES.has(`${rel}::${line.trim()}`)) continue
         if (REMOTE.test(line)) offenders.push(`${path.replace(ROOT + '/', '')}:${i + 1}  ${line.trim()}`)
       }
     }

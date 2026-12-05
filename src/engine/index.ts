@@ -23,7 +23,7 @@ export type { PitStopCost, StopContext, StopOutcome } from './pitStop'
 export { generateWeatherTimeline, openingTimeline } from './weather'
 export { forecast, forecastOffset } from './forecast'
 export type { WeatherForecast } from './forecast'
-export { runQualifying, qualifyingRng } from './qualifying'
+export { runQualifying, qualifyingRng, softestFor } from './qualifying'
 export type {
   RaceConfig, RaceState, CarState, SectorResult, OvertakeEvent,
   Compound, PaceMode, SectorIndex, TuningConstants, CompoundSpec,
