@@ -184,3 +184,12 @@ describe('the screen adapts to the conditions', () => {
     expect(screen.getByRole('button', { name: /soft/i })).toBeTruthy()
   })
 })
+
+describe('the default tyre suits the conditions (2.2)', () => {
+  it('dry is soft, damp is intermediate, wet is full wet', async () => {
+    const { defaultQualifyingCompound } = await import('@ui/Qualifying')
+    expect(defaultQualifyingCompound('DRY')).toBe('S')
+    expect(defaultQualifyingCompound('DAMP')).toBe('I')
+    expect(defaultQualifyingCompound('WET')).toBe('W')
+  })
+})

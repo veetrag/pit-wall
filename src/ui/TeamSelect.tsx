@@ -37,6 +37,13 @@ export function TeamSelect() {
   const tier = team ? teamTierByRank(team.id, allTeams) : null
   const drivers = team ? teamDrivers(team.id) : []
 
+  // 2.2 finding 2: never open on a blank hero. A new career has no team yet,
+  // so the first team in data order is shown (and selected) until the player
+  // picks another.
+  useEffect(() => {
+    if (!selectedTeamId && allTeams[0]) selectTeam(allTeams[0].id)
+  }, [selectedTeamId, selectTeam])
+
   useEffect(() => {
     const i = allTeams.findIndex(t => t.id === selectedTeamId)
     const el = stripRef.current?.querySelectorAll<HTMLElement>('[role="radio"]')[i]

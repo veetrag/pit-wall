@@ -50,3 +50,13 @@ describe('team select in Race Day Bold', () => {
     expect(screen.getByRole('heading', { level: 1, name: /pick your driver/i })).toBeTruthy()
   })
 })
+
+describe('team select never opens blank (2.2)', () => {
+  it('a new career with no team shows and selects the first team', () => {
+    useSeasonStore.setState({ phase: 'team_select', selectedTeamId: null, playerDriverId: null })
+    render(<TeamSelect />)
+    const first = (cars as { teams: { id: string; name: string }[] }).teams[0]!
+    expect(useSeasonStore.getState().selectedTeamId).toBe(first.id)
+    expect(screen.getByRole('button', { name: new RegExp(`DRIVE FOR`) })).toBeTruthy()
+  })
+})

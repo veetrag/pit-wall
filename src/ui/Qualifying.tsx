@@ -37,6 +37,16 @@ export function computeQualifyingWeather(circuitId: string, laps: number, seed: 
   return timeline[0] ?? 'DRY'
 }
 
+/** The tyre a sensible strategist would qualify on in these conditions. */
+export function defaultQualifyingCompound(weather: WeatherState): Compound {
+  switch (weather) {
+    case 'DRY': return 'S'
+    case 'DAMP': return 'I'
+    case 'WET': return 'W'
+    default: { const never: never = weather; return never }
+  }
+}
+
 function formatDelta(v: number): string {
   return v > 0 ? `+${v.toFixed(2)}s` : `${v.toFixed(2)}s`
 }
@@ -73,7 +83,10 @@ export function Qualifying() {
 
   const availableCompounds = weather === 'DRY' ? DRY_COMPOUNDS : [...DRY_COMPOUNDS, ...WET_COMPOUNDS]
 
-  const [compound, setCompound] = useState<Compound>('M')
+  // 2.2 finding 3: default to the tyre for the conditions. Medium was the
+  // "naive AI" choice and put the best car on the grid P10 for a player who
+  // took the defaults in race 1. SIMULATE keeps medium, as the spec defines.
+  const [compound, setCompound] = useState<Compound>(() => defaultQualifyingCompound(weather))
   const [attack, setAttack] = useState<AttackLevel>('balanced')
 
   const q = GAME_DATA.tuning.qualifying
