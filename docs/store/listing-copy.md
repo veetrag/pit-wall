@@ -28,16 +28,24 @@ drivers and circuits are all fictional, which is exactly what keeps it safe.
 
 ## Short description
 
+**Live on Play (checked 2026-12-05; last edited in Console 2026-10-23):**
+
+```
+Call the pit stops, pick the tyres, win the race from the pit wall.
+```
+67 / 80 characters. This was changed in Play Console and differs from the line this file
+used to record ("You don't drive. You make the calls that win the race."). It already carries
+search words (pit stops, tyres, race, pit wall), so 2.2 left it alone.
+
+**Proposed alternative (not applied; Veet's call):**
+
 ```
 Motorsport strategy game. You don't drive: you make the calls that win the race.
 ```
-80 / 80 characters. **Changed for 2.2 (2026-12-05).** Was: "You don't drive. You make the calls
-that win the race." (54). Play's search reads the short description, and with 644 impressions
-turning into only 24 listing visits in 28 days, the old line carried no search words at all.
-"Motorsport strategy game" adds them without any trademarked term.
-
-It states the one thing a browsing player most needs to know and is most likely
-to get wrong: this is not a driving game. Every alternative said it longer.
+80 / 80 characters. It adds "motorsport strategy game" (genre words people search for) and says
+up front that this is not a driving game. It loses "pit stops" and "tyres". Play's search reads
+the short description, and 644 impressions turned into only 24 listing visits in 28 days, so it
+may be worth an A/B test with a store listing experiment rather than a straight swap.
 
 ---
 
