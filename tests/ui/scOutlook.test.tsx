@@ -105,3 +105,18 @@ describe('SC meter card behaviour', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('2.2: on the track band the card opens upward', () => {
+  beforeEach(() => useRaceStore.getState().resetRace())
+  it('left-aligned card sits above the chip, so it never covers the radio or the tower', () => {
+    const base = makeConfig({}, 3, 'harbour_lights')
+    const config = { ...base, tuning: makeTuning({ incidents: { circuitRiskWeight: 1 } }) }
+    useRaceStore.setState({ config, raceState: { ...initRace(config), lap: 10 }, phase: 'racing' })
+    render(<ScOutlook cardAlign="left" />)
+    fireEvent.click(screen.getByRole('button', { name: /safety car chance/i }))
+    const card = screen.getByRole('dialog', { name: 'Safety car outlook' })
+    expect(card.style.bottom).toBe('50px')
+    expect(card.style.top).toBe('')
+    expect(card.style.left).toBe('0px')
+  })
+})
