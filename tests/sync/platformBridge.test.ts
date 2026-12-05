@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { Preferences } from '@capacitor/preferences'
-import { shouldAskForReview } from '@sync/reviewPolicy'
+import { shouldAskForReview, shouldAskAfterRace, MIN_RACES_BEFORE_REVIEW } from '@sync/reviewPolicy'
 import {
   setPlatformClients, resetPlatformClients,
-  maybeAskForReview, checkForUpdate, startCrashReporting, integrityToken,
+  maybeAskForReview, maybeAskForReviewAfterRace, checkForUpdate, startCrashReporting, integrityToken,
 } from '@sync/platformBridge'
 
 describe('shouldAskForReview', () => {
@@ -95,5 +95,32 @@ describe('the no-op defaults', () => {
     await expect(startCrashReporting()).resolves.toBeUndefined()
     await expect(checkForUpdate()).resolves.toBe(false)
     await expect(integrityToken('n')).resolves.toBeNull()
+  })
+})
+
+describe('2.2: review after a Grand Prix podium', () => {
+  beforeEach(async () => {
+    resetPlatformClients()
+    await Preferences.remove({ key: 'review.asked' })
+  })
+
+  it('the policy wants a podium, no DNF, at least three races, once', () => {
+    const base = { position: 2, retired: false, racesCompleted: MIN_RACES_BEFORE_REVIEW, alreadyAsked: false }
+    expect(shouldAskAfterRace(base)).toBe(true)
+    expect(shouldAskAfterRace({ ...base, position: 4 })).toBe(false)
+    expect(shouldAskAfterRace({ ...base, retired: true })).toBe(false)
+    expect(shouldAskAfterRace({ ...base, racesCompleted: MIN_RACES_BEFORE_REVIEW - 1 })).toBe(false)
+    expect(shouldAskAfterRace({ ...base, alreadyAsked: true })).toBe(false)
+  })
+
+  it('a podium asks once, and the championship trigger then stays quiet', async () => {
+    const request = vi.fn(async () => {})
+    setPlatformClients({ review: { request } })
+    expect(await maybeAskForReviewAfterRace(9, false, 5)).toBe(false)
+    expect(request).not.toHaveBeenCalled()
+    expect(await maybeAskForReviewAfterRace(1, false, 5)).toBe(true)
+    expect(await maybeAskForReviewAfterRace(1, false, 6)).toBe(false)
+    expect(await maybeAskForReview(1)).toBe(false)
+    expect(request).toHaveBeenCalledOnce()
   })
 })

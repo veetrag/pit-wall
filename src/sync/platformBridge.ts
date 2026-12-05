@@ -3,7 +3,7 @@ import {
   noCrashReporter, noReviewPrompter, noUpdateChecker, noIntegrityChecker,
   type CrashReporter, type ReviewPrompter, type UpdateChecker, type IntegrityChecker,
 } from './platformTypes'
-import { shouldAskForReview } from './reviewPolicy'
+import { shouldAskForReview, shouldAskAfterRace } from './reviewPolicy'
 
 /**
  * The join between the Play/Firebase surfaces and the game.
@@ -67,6 +67,15 @@ export async function maybeAskForReview(championshipPosition: number): Promise<b
   if (!shouldAskForReview({ championshipPosition, alreadyAsked })) return false
   // Recorded BEFORE the request, deliberately. If the plugin throws we still
   // must not ask again; an unshown prompt costs nothing, a repeated one does.
+  try { await Preferences.set({ key: REVIEW_ASKED_KEY, value: 'true' }) } catch { /* best effort */ }
+  await review.request()
+  return true
+}
+
+/** 2.2: ask after a Grand Prix podium (see shouldAskAfterRace). Shares the once-per-install flag. */
+export async function maybeAskForReviewAfterRace(position: number, retired: boolean, racesCompleted: number): Promise<boolean> {
+  const alreadyAsked = await hasAsked()
+  if (!shouldAskAfterRace({ position, retired, racesCompleted, alreadyAsked })) return false
   try { await Preferences.set({ key: REVIEW_ASKED_KEY, value: 'true' }) } catch { /* best effort */ }
   await review.request()
   return true

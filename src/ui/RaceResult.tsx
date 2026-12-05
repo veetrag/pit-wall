@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useSettingsStore } from '@state/settingsStore'
 import { useSeasonStore, TOTAL_RACES, raceHeadline, addResultsToStandings } from '@state/seasonStore'
@@ -13,6 +13,7 @@ import { HeroBand, KitButton, Pill, liveryOf, snapIn, useCountUp, useReducedMoti
 import { useDebriefStore } from '@state/debriefStore'
 import { useCareerStore } from '@state/careerStore'
 import { ShareButton } from './share/ShareButton'
+import { maybeAskForReviewAfterRace } from '@sync/platformBridge'
 import { MakeStartSheet } from './MakeStartSheet'
 import { buildShareData } from './share/shareCard'
 import driversData from '@data/drivers.json'
@@ -123,6 +124,15 @@ export function RaceResult() {
         : raceHeadline(playerResult.position, lastRaceEvents))
     : null
   const isSeasonEnd = raceIndex >= TOTAL_RACES - 1
+  const racesCompleted = useCareerStore(s => s.raceLog.length)
+  // 2.2: a podium is a happy moment to ask for a rating (policy in reviewPolicy.ts:
+  // once per install, never after a DNF or a loss, not before three races).
+  useEffect(() => {
+    if (!playerResult) return
+    void maybeAskForReviewAfterRace(playerResult.position, playerResult.retired, racesCompleted)
+    // Once per result shown; racesCompleted only grows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastRaceResults])
 
   const circuitName = (data.circuits[currentCircuitId()]?.name ?? '').toUpperCase()
   const heroLabel = `${circuitName ? `${circuitName} · ` : ''}ROUND ${raceIndex + 1}${lastRaceEvents?.hadRain ? ' · WET' : ''}`
