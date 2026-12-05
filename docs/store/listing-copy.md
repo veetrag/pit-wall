@@ -120,6 +120,12 @@ and the podium pays for it turns a perceived bug into the stated premise.
 
 ---
 
+## What's new — 2.2
+
+A smoother first race. The lap counter is no longer hidden on smaller phones: the safety-car meter now sits on the track map. Team select opens on a team, and qualifying starts you on the right tyre for the conditions. Share cards now say where to find Pit Wall. After a podium, the game may ask once for a rating; it really helps a small game get found.
+
+---
+
 ## What's new — 2.1
 
 Tyres have a temperature. Fresh slicks leave the pits cold; the pit panel prices each out-lap. Hards take longer to switch on — on cool tracks they may never reach the window. Push on a hot track and they overheat, wearing faster. Softs and mediums can grain after a safety car. The tyre meter shows COLD / IN WINDOW / HOT. DRS trains: smoother brackets, truer pit note. Scenarios and shared starts no longer replay old radio calls. Dailies and shared starts made before 2.1 may play out differently.
