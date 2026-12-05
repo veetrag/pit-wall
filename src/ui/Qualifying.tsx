@@ -6,7 +6,7 @@ import { useCareerStore } from '@state/careerStore'
 import { useSeasonStore } from '@state/seasonStore'
 import { useSettingsStore } from '@state/settingsStore'
 import { loadGameData } from '@data/validators'
-import { openingTimeline, type WeatherState } from '@engine/index'
+import { openingTimeline, softestFor, type WeatherState } from '@engine/index'
 import type { Compound, AttackLevel, QualifyingLap } from '@engine/index'
 import { useUiTap } from '@hooks/useUiTap'
 import { ScreenFrame, ScreenHeader, Pill, TraitPills, TyreChip, KitButton, StandingRow, TYRE_COLOR, TYRE_NAME, PRESS } from '@ui/kit'
@@ -37,14 +37,9 @@ export function computeQualifyingWeather(circuitId: string, laps: number, seed: 
   return timeline[0] ?? 'DRY'
 }
 
-/** The tyre a sensible strategist would qualify on in these conditions. */
+/** The tyre a sensible strategist would qualify on: the AI's own rule (engine/qualifying softestFor). */
 export function defaultQualifyingCompound(weather: WeatherState): Compound {
-  switch (weather) {
-    case 'DRY': return 'S'
-    case 'DAMP': return 'I'
-    case 'WET': return 'W'
-    default: { const never: never = weather; return never }
-  }
+  return softestFor(weather)
 }
 
 function formatDelta(v: number): string {

@@ -32,7 +32,8 @@ export function TeamSelect() {
   const reduced = useReducedMotion()
   const stripRef = useRef<HTMLDivElement>(null)
 
-  const team = allTeams.find(t => t.id === selectedTeamId) ?? null
+  // Falls back to the first team so the very first frame is never blank (the effect below then selects it).
+  const team = allTeams.find(t => t.id === selectedTeamId) ?? allTeams[0] ?? null
   const rating = team ? carRating(team.facets) : 0
   const tier = team ? teamTierByRank(team.id, allTeams) : null
   const drivers = team ? teamDrivers(team.id) : []

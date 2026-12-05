@@ -124,7 +124,10 @@ export function RaceResult() {
         : raceHeadline(playerResult.position, lastRaceEvents))
     : null
   const isSeasonEnd = raceIndex >= TOTAL_RACES - 1
-  const racesCompleted = useCareerStore(s => s.raceLog.length)
+  // Grand Prix only (sprints write kind 'sprint'); the race on screen joins the
+  // log only on NEXT RACE, so it is added while the result is pending (2.2 review S1).
+  const gpsLogged = useCareerStore(s => s.raceLog.filter(f => f.kind !== 'sprint').length)
+  const racesCompleted = gpsLogged + (resultPending ? 1 : 0)
   // 2.2: a podium is a happy moment to ask for a rating (policy in reviewPolicy.ts:
   // once per install, never after a DNF or a loss, not before three races).
   useEffect(() => {

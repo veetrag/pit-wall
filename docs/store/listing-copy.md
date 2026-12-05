@@ -29,9 +29,12 @@ drivers and circuits are all fictional, which is exactly what keeps it safe.
 ## Short description
 
 ```
-You don't drive. You make the calls that win the race.
+Motorsport strategy game. You don't drive: you make the calls that win the race.
 ```
-54 / 80 characters.
+80 / 80 characters. **Changed for 2.2 (2026-12-05).** Was: "You don't drive. You make the calls
+that win the race." (54). Play's search reads the short description, and with 644 impressions
+turning into only 24 listing visits in 28 days, the old line carried no search words at all.
+"Motorsport strategy game" adds them without any trademarked term.
 
 It states the one thing a browsing player most needs to know and is most likely
 to get wrong: this is not a driving game. Every alternative said it longer.

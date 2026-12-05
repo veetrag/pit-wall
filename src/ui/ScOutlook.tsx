@@ -115,7 +115,10 @@ export function ScOutlook({ cardAlign = 'right' }: { cardAlign?: 'left' | 'right
       <AnimatePresence>
         {showCard && o.kind === 'clear' && (
           <motion.div ref={cardRef} tabIndex={-1} {...snapIn(reduced)} role="dialog" aria-label="Safety car outlook" className="slant-md"
-            style={{ position: 'absolute', top: 50, ...(cardAlign === 'left' ? { left: 0 } : { right: 0 }), zIndex: 20, width: 240, padding: '12px 16px 12px 22px', background: 'var(--night)',
+            style={{ position: 'absolute',
+              // On the track band (left) the card opens UPWARD over the map: opening down
+              // would cover the radio YES/NO, alerts and the tower (2.2 review S2).
+              ...(cardAlign === 'left' ? { bottom: 50, left: 0 } : { top: 50, right: 0 }), zIndex: 20, width: 240, padding: '12px 16px 12px 22px', background: 'var(--night)',
               border: '1px solid var(--dusk)', color: 'var(--lilac)', fontFamily: 'var(--font-body)', fontSize: 13,
               display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ color: 'var(--white)', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
