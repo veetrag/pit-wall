@@ -28,7 +28,7 @@ describe('ShareButton', () => {
     const b = screen.getByRole('button', { name: /share result card/i })
     expect(parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44)
     fireEvent.click(b)
-    await waitFor(() => expect(sharePng).toHaveBeenCalledWith(expect.any(Blob), 'pitwall-p3.png', expect.any(String)))
+    await waitFor(() => expect(sharePng).toHaveBeenCalledWith(expect.any(Blob), 'pitwall-p3.png', expect.any(String), expect.stringContaining('play.google.com')))
     expect(await screen.findByText(/couldn.t share/i)).toBeTruthy()
   })
 })

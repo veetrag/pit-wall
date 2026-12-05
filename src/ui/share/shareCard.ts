@@ -89,7 +89,17 @@ export function drawShareCard(ctx: ShareCtx, d: ShareCardData): void {
   ctx.fillStyle = SHARE_COLORS.volt
   ctx.font = `italic 900 96px ${DISPLAY}`
   ctx.fillText('PIT WALL', PAD, 1250, MAX - PAD)
+  // 2.2: a shared card should tell a stranger where the game is.
+  ctx.fillStyle = SHARE_COLORS.lilacDim
+  ctx.font = `700 30px ${BODY}`
+  ctx.fillText(SHARE_FOOTER, PAD, 1300, MAX - PAD)
 }
+
+/** The line under the wordmark on every share card (2.2). */
+export const SHARE_FOOTER = 'RACE STRATEGY · ON GOOGLE PLAY'
+/** The game's Play listing, sent as the share text beside the card (2.2). */
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.veetrag.pitwall'
+export const SHARE_TEXT = `Race strategy on Google Play: ${PLAY_STORE_URL}`
 
 /** The self-hosted faces must be loaded before drawing, or the canvas silently falls back to sans. */
 export async function loadShareFonts(): Promise<void> {

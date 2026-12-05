@@ -29,7 +29,7 @@ describe('share card (spec 1.6 §6)', () => {
     expect(t).toContain('P3')
     expect(t).toContain('BENGALURU GP · ROUND 1 · SEASON 2')
     expect(t).toContain('+15 PTS')
-    expect(t).toEqual(expect.arrayContaining(['1 ROS', '2 BER', '3 VOS', 'PIT WALL']))
+    expect(t).toEqual(expect.arrayContaining(['1 ROS', '2 BER', '3 VOS', 'PIT WALL', 'RACE STRATEGY · ON GOOGLE PLAY']))
     expect(fills).toContain(SHARE_COLORS.volt)
     expect(fills, 'the team colour slash').toContain('#00E5D0')
     expect(texts.find(x => x.text === 'P3')!.font).toMatch(/italic 900 \d+px "Big Shoulders Display"/)

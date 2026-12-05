@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { KitButton } from '@ui/kit'
-import { renderShareCard, type ShareCardData } from './shareCard'
+import { renderShareCard, SHARE_TEXT, type ShareCardData } from './shareCard'
 import { sharePng } from './sharePng'
 
 /** SHARE (spec 1.6 §6). Renders the card on tap, never on mount. */
@@ -13,7 +13,7 @@ export function ShareButton({ build, fileName, style }: { build: () => ShareCard
     inFlight.current = true
     setBusy(true); setFailed(false)
     try {
-      const outcome = await sharePng(await renderShareCard(build()), fileName, 'My Pit Wall result')
+      const outcome = await sharePng(await renderShareCard(build()), fileName, 'My Pit Wall result', `My Pit Wall result. ${SHARE_TEXT}`)
       setFailed(outcome === 'failed')
     } catch { setFailed(true) } finally { inFlight.current = false; setBusy(false) }
   }
