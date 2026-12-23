@@ -70,7 +70,7 @@
       "facets": { "pace": 80, "racecraft": 78, "tyreManagement": 86, "consistency": 96, "wetWeather": 77, "experience": 88 },
       "potential": 80, "age": 33, "nationality": "Czech", "flag": "🇨🇿",
       "bio": "A metronome — never puts a wheel wrong",
-      "backstory": "A driving instructor by trade before F1, obsessed with doing the same lap the same way a hundred times in a row."
+      "backstory": "A driving instructor by trade before racing, obsessed with doing the same lap the same way a hundred times in a row."
     },
     {
       "id": "d_ito", "name": "Ren Ito", "code": "ITO", "teamId": "solstice",
