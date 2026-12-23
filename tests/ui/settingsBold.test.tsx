@@ -14,14 +14,18 @@ import { useSeasonStore } from '@state/seasonStore'
 beforeEach(() => { useSettingsStore.setState({ reducedMotion: false }) })
 
 describe('settings and how to play in Race Day Bold', () => {
-  it('settings are slanted switches, segmented speed and difficulty, and cloud save stays coming soon', () => {
+  it('settings are slanted switches, segmented speed and difficulty, and nothing says coming soon (2.3)', () => {
     render(<SettingsScreen />)
     for (const n of ['Sound effects', 'Haptic feedback', 'Reduce motion', 'Skip start sequence', 'Pro mode', 'Replay tutorial'])
       expect(screen.getByRole('switch', { name: n })).toBeTruthy()
     expect(screen.getByRole('radiogroup', { name: 'Sim speed' })).toBeTruthy()
     expect(screen.getByRole('radiogroup', { name: 'Difficulty' })).toBeTruthy()
-    expect((screen.getByRole('switch', { name: 'Cloud save' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getAllByText('Coming soon', { exact: false }).length).toBe(2)
+    // Cloud save shipped in 1.3 and has no switch: it is a statement, not a control.
+    expect(screen.queryByRole('switch', { name: 'Cloud save' })).toBeNull()
+    expect(screen.getByText(/automatic while you're signed in to google play games/i)).toBeTruthy()
+    expect(screen.queryAllByText(/coming soon/i)).toHaveLength(0)
+    const privacy = screen.getByRole('link', { name: 'Privacy policy' }) as HTMLAnchorElement
+    expect(privacy.href).toBe('https://veetrag.github.io/pit-wall/privacy/')
     fireEvent.click(screen.getByRole('switch', { name: 'Reduce motion' }))
     expect(useSettingsStore.getState().reducedMotion).toBe(true)
   })
