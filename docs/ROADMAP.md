@@ -311,7 +311,9 @@ Aspirational milestone: **1,000 installs and 100 genuinely engaged players**.
 
 1. **Title:** yes, rename to "Pit Wall: Racing Strategy". (Step 2)
 2. **Icon:** yes, draft concepts starting from a top-down yellow car. (Step 2)
-3. **Halcyon F1:** Claude proposes new names. (Step 1)
+3. **Halcyon F1:** Claude proposes new names. (Step 1) Shipped in 2.3 as **Halcyon Works**
+   (display name only; id `halcyon` unchanged). Alternatives offered: Halcyon Engineering,
+   Halcyon Racing Works. Swapping is a one-line change in `cars.json`.
 4. **The Winter framing:** "new regulations" is fine. (Step 10)
 5. **Pit projection on Pro:** yes, hide the recovery estimate. (Step 4)
 6. **Landing page and links on `veetrag.github.io`:** yes. (Step 8)
@@ -322,7 +324,7 @@ Aspirational milestone: **1,000 installs and 100 genuinely engaged players**.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | 2.3 Clean Lap | in progress |
+| 1 | 2.3 Clean Lap | built 2026-12-23 on `feat/v23-clean-lap` (versionCode 16); waiting on phone pass, merge, Play upload |
 | 2 | Store listing wave 1 | not started |
 | 3 | Measurement baseline | not started |
 | 4 | 2.4 What If | not started |

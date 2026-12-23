@@ -131,6 +131,14 @@ and the podium pays for it turns a perceived bug into the stated premise.
 
 ---
 
+## What's new — 2.3
+
+A cleaner race. While you're in the pit lane the timing tower now shows the real order, with no more "+-" gaps. Badge pop-ups combine into one and clear after a few seconds, so they don't cover the buttons. Race headlines and radio calls now match what actually happened, and win goals read WIN THE RACE. Settings shows that cloud save is on and links to the privacy policy.
+
+374 / 500 characters.
+
+---
+
 ## What's new — 2.2
 
 A smoother first race. The lap counter is no longer hidden on smaller phones: the safety-car meter now sits on the track map. Team select opens on a team, and qualifying starts you on the right tyre for the conditions. Share cards now say where to find Pit Wall. After a podium, the game may ask once for a rating; it really helps a small game get found.
