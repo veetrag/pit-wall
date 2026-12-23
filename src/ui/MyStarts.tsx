@@ -10,6 +10,7 @@ import { useSettingsStore } from '@state/settingsStore'
 import { loadGameData } from '@data/validators'
 import { KitButton, Pill, CircuitOutline, TyreChip, snapIn } from '@ui/kit'
 import type { Compound } from '@engine/types'
+import { goalLabel } from './goalLabel'
 
 const GAME = loadGameData()
 const IMPORT_ERROR = {
@@ -72,7 +73,7 @@ function StartRow({ s, index, reduced }: { s: SavedStart; index: number; reduced
                 <Pill tone="dusk">{`P${r.situation.position}`}</Pill>
                 <Pill tone="dusk">{`${r.situation.lapsRemaining} LAPS LEFT`}</Pill>
                 <Pill tone="dusk"><TyreChip compound={r.situation.compound as Compound} size={18} /><span>{r.situation.compound}</span></Pill>
-                <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, letterSpacing: 1, color: 'var(--white)' }}>{`FINISH P${Math.max(1, r.par - 1)} OR BETTER`}</span>
+                <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, letterSpacing: 1, color: 'var(--white)' }}>{goalLabel(r.par - 1)}</span>
               </div>
             : <div data-testid="start-unplayable" style={{ color: 'var(--hot)', fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 13 }}>{`⚠ ${IMPORT_ERROR.unplayable}`}</div>}
           {s.best && <Pill tone={s.best.met ? 'volt' : 'dusk'}>{`BEST ${s.best.position === null ? 'DNF' : `P${s.best.position}`}${s.best.met ? ' ✓' : ''}`}</Pill>}
