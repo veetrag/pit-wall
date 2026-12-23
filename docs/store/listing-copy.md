@@ -92,19 +92,16 @@ PLAN, 8 futures), the Daily, and shared starts, which all exist but weren't ment
 | 07 | RACE YOUR FRIEND'S RACE | Make a Start sheet with share code |
 | 08 | PLAY OFFLINE. NO ADS. | Team picker car art |
 
-### Icon (Veet to pick)
+### Icon: B, the helmet (Veet, 2026-12-23)
 
-`docs/store/assets/wave1/icon-concepts/` (512×512 PNG, no alpha, plus SVG source; `preview.png`
-shows each at 192 px and 48 px next to the current icon). Recommended: **B, the helmet**, which
-is the clearest at 48 px. A (top-down car) is the review's suggestion and is still readable;
-C (tyre) reads more like a dial. Changing the launcher icon in the app is a separate code change;
-the Play listing icon can change on its own.
+Upload `docs/store/assets/wave1/icon-concepts/B-helmet.png` (512×512, no alpha) as the Play icon.
+The app's launcher icon matches it from 2.3 (adaptive foreground inside the safe zone, background
+`#120E2B`). The other two concepts stay in the folder for reference.
 
-### Category
+### Category: Strategy (Veet, 2026-12-23)
 
-Check in Console: the review saw **Racing**. Strategy is the more honest shelf for a game with
-no driving (and less crowded), but changing category resets nothing and is reversible. Veet's call
-at upload time.
+Move from Racing to **Strategy** in Console → Store settings. It's the honest shelf for a game with
+no driving, and it's reversible.
 
 ---
 

@@ -324,7 +324,7 @@ Aspirational milestone: **1,000 installs and 100 genuinely engaged players**.
 | Step | What | Status |
 |---|---|---|
 | 1 | 2.3 Clean Lap | merged to main 2026-12-23, signed AAB built (versionCode 16); waiting on phone pass, push, Play upload |
-| 2 | Store listing wave 1 | assets + copy ready 2026-12-23 (`docs/store/listing-copy.md`, `docs/store/assets/wave1/`); icon pick and Console apply pending |
+| 2 | Store listing wave 1 | assets + copy ready 2026-12-23; helmet icon and Strategy category chosen; Console apply pending (with the 2.3 upload) |
 | 3 | Measurement baseline | sheet + campaign links in `docs/store/metrics.md`; weekly rows from Veet's Console |
 | 4 | 2.4 What If | not started |
 | 5 | 2.5 First Call | not started |
