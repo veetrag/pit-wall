@@ -71,17 +71,17 @@
   ],
   "gap_closing": [
     "Gap closing. Push harder.",
-    "{n} tenths to close. Push.",
+    "{n} seconds to the car ahead. Push.",
     "You're catching them. Keep it up.",
     "Gap is coming down. Stay focused.",
     "Nice pace. Keep the pressure on."
   ],
   "gap_pulling": [
-    "Gap building. Keep it up.",
-    "You're pulling away. Solid.",
-    "{n} seconds to the car behind.",
-    "Clean air. Maintain the pace.",
-    "Looking good. Stay consistent."
+    "Car ahead is pulling away.",
+    "Gap to the car ahead is growing. {n} seconds.",
+    "They've found some pace. Stay with them.",
+    "We're losing touch with the car ahead.",
+    "Gap's opening up. {n} seconds now."
   ],
   "low_wing_wet": [
     "Low wing in the wet — expect to lose time.",
