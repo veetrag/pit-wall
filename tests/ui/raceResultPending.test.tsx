@@ -37,7 +37,9 @@ describe('the result screen before the race is kept', () => {
 
   it('announces the badges keeping it would award', () => {
     render(<RaceResult />)
-    expect(screen.getByText('Winner')).toBeTruthy()
+    // The pop-up (one tile since 2.3, naming every badge) and the EARNED list.
+    expect(document.querySelector('[data-badge-toast]')?.textContent).toContain('Winner')
+    expect(screen.getByText('★ Winner')).toBeTruthy()
     // ...without having awarded them.
     expect(useCareerStore.getState().wins).toBe(0)
   })
