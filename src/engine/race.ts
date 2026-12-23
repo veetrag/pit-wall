@@ -146,6 +146,28 @@ export function initRace(config: RaceConfig): RaceState {
   }
 }
 
+/**
+ * Re-sort and assign positions: active cars by raceTime; retired cars sort
+ * after every classified runner, ranked by retiredLap descending (later
+ * retirement = closer to being classified — real motorsport convention).
+ *
+ * stepSector classifies with this on every tick. The timing tower uses it too
+ * (2.3): a player call such as a pit stop adds time between ticks, and until
+ * the next tick the state's own `position` fields are stale. Pure; draws nothing.
+ */
+export function classifyCars(cars: readonly CarState[]): CarState[] {
+  const resorted = [...cars].sort((a, b) => {
+    if (a.retired !== b.retired) return a.retired ? 1 : -1
+    if (a.retired && b.retired) return (b.retiredLap ?? 0) - (a.retiredLap ?? 0)
+    // Equal times keep their current order. stepSector always stores the cars
+    // in position order, so this changes nothing there (the stable sort already
+    // did it); it matters for the tower at the start of a race with no grid,
+    // where every car is on 0.
+    return a.raceTime - b.raceTime || a.position - b.position
+  })
+  return resorted.map((car, idx) => ({ ...car, position: idx + 1 }))
+}
+
 export function stepSector(config: RaceConfig, state: RaceState, rng: Rng): RaceState {
   // The player's restart tyre lives on the state for exactly one step: read
   // it, and never carry it forward. Destructuring an absent key leaves the
@@ -554,15 +576,7 @@ export function stepSector(config: RaceConfig, state: RaceState, rng: Rng): Race
   const flag = isRaceEnd && config.tuning.penalties.enabled ? addPendingAtFlag(carsBeforeSort, state.lap, sector) : null
   if (flag) newIncidents.push(...flag.events)
 
-  // Re-sort and assign positions: active cars by raceTime; retired cars sort
-  // after every classified runner, ranked by retiredLap descending (later
-  // retirement = closer to being classified — real motorsport convention).
-  const resorted = [...(flag?.cars ?? carsBeforeSort)].sort((a, b) => {
-    if (a.retired !== b.retired) return a.retired ? 1 : -1
-    if (a.retired && b.retired) return (b.retiredLap ?? 0) - (a.retiredLap ?? 0)
-    return a.raceTime - b.raceTime
-  })
-  const positioned = resorted.map((car, idx) => ({ ...car, position: idx + 1 }))
+  const positioned = classifyCars(flag?.cars ?? carsBeforeSort)
 
   // Advance weather on lap change
   let newWeatherState = state.weatherState

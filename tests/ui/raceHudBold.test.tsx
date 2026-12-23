@@ -66,14 +66,16 @@ describe('race HUD in Race Day Bold', () => {
     const base = useRaceStore.getState().raceState!
     const me = base.cars.find(c => c.isPlayer)!
     // Swap places with a neighbour so the player row flashes gain or loss.
+    // Race times swap too: the tower orders by race time (2.3), as the engine does.
     const otherPos = me.position === 1 ? 2 : me.position - 1
+    const other = base.cars.find(c => c.position === otherPos)!
     act(() => {
       useRaceStore.setState({
         raceState: {
           ...base,
           cars: base.cars.map(c =>
-            c.isPlayer ? { ...c, position: otherPos }
-            : c.position === otherPos ? { ...c, position: me.position } : c),
+            c.isPlayer ? { ...c, position: otherPos, raceTime: other.raceTime }
+            : c.position === otherPos ? { ...c, position: me.position, raceTime: me.raceTime } : c),
         },
       })
     })
