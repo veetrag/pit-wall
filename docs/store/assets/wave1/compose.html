@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Store screenshot composer (2.3 wave 1). Expects fonts/ (Barlow, Big Shoulders Display woff2) and store/<capture>.png
+     (824x1830 captures at 412x915 @2x) beside it. Render: Chrome --headless=new --window-size=1080,1920 --screenshot "compose.html?n=1..8". --><html><head><meta charset="utf-8"><style>
+@font-face { font-family: 'Barlow'; font-weight: 700; src: url('fonts/barlow-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 800; src: url('fonts/barlow-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'BSD'; font-weight: 900; src: url('fonts/big-shoulders-display-latin-900-normal.woff2') format('woff2'); }
+:root{--ink:#120E2B;--night:#1B1542;--grape:#2A2160;--dusk:#3A2F7A;--lilac:#CFC8F2;--volt:#FFD60A;--hot:#FF4F84}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--ink)}
+.stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background: radial-gradient(120% 60% at 50% 100%, #2A2160 0%, #120E2B 70%)}
+.band{position:absolute;left:-80px;right:-80px;top:560px;height:900px;background:repeating-linear-gradient(115deg, rgba(255,214,10,.10) 0 46px, rgba(255,214,10,0) 46px 120px);transform:skewY(-8deg)}
+.head{position:absolute;left:72px;right:60px;top:92px}
+.kicker{font:800 30px/1 'Barlow';letter-spacing:8px;color:var(--volt);margin-bottom:26px}
+h1{font:italic 900 132px/0.92 'BSD';text-transform:uppercase;color:#fff;letter-spacing:-1px}
+h1 em{font-style:italic;color:var(--volt)}
+.sub{margin-top:30px;font:700 42px/1.25 'Barlow';color:var(--lilac);max-width:900px}
+.phone{position:absolute;left:50%;transform:translateX(-50%) rotate(-2.2deg);border-radius:64px;padding:16px;background:#0A0820;
+  box-shadow:0 0 0 4px #3A2F7A, 0 40px 120px rgba(0,0,0,.55), 0 0 80px rgba(255,214,10,.10)}
+.screen{border-radius:50px;overflow:hidden;position:relative}
+.screen img{display:block}
+</style></head><body><div class="stage"><div class="band"></div>
+<div class="head"><div class="kicker" id="k"></div><h1 id="h"></h1><div class="sub" id="s"></div></div>
+<div class="phone" id="ph"><div class="screen" id="sc"><img id="im"></div></div></div>
+<script>
+const S = {
+ 1:{img:'A-race-full',k:'PIT WALL',h:'You call<br>the <em>race</em>',s:'Live timing, real strategy. You never drive: you make the calls.'},
+ 2:{img:'B-pit',k:'THE PIT CALL',h:'Box now or<br><em>stay out?</em>',s:'See where you will rejoin before you commit.'},
+ 3:{img:'F-whatif',k:'AFTER THE FLAG',h:'What if you<br>had <em>pitted</em>…',s:'Replay any call across 8 simulated futures.'},
+ 4:{img:'C-rain',k:'WEATHER',h:'Rain changes<br><em>everything</em>',s:'Inters, wets, or gamble on slicks.'},
+ 5:{img:'D-daily',k:'DAILY',h:'Beat today’s<br><em>challenge</em>',s:'A new race situation every day. Same race for everyone.',crop:1010,w:900},
+ 6:{img:'E-factory',k:'CAREER',h:'Build a<br><em>championship</em> team',s:'Spend development points. Your rivals develop too.',phTop:730},
+ 7:{img:'G-start',k:'CHALLENGE',h:'Race your<br><em>friend’s</em> race',s:'Save any moment as a code. Send it. Can they beat you?',top:420},
+ 8:{img:'02-team',k:'FREE · OFFLINE',h:'Play offline.<br><em>No ads.</em>',s:'Nothing to buy. No usage tracking. Just strategy.',crop:1100,w:860},
+};
+const n = Number(new URLSearchParams(location.search).get('n')); const d = S[n];
+document.getElementById('k').textContent = d.k; document.getElementById('h').innerHTML = d.h; document.getElementById('s').textContent = d.s;
+const w = d.w ?? 740, im = document.getElementById('im'), sc = document.getElementById('sc'), ph = document.getElementById('ph');
+im.src = 'store/' + d.img + '.png'; im.style.width = w + 'px';
+const fullH = w * 1830 / 824; const visH = d.crop ? w * d.crop / 824 : fullH;
+sc.style.width = w + 'px'; sc.style.height = visH + 'px';
+im.style.marginTop = (d.top ? -w * d.top / 824 : 0) + 'px';
+if (d.top) sc.style.height = (w * (1830 - d.top) / 824) + 'px';
+ph.style.top = (d.phTop ?? 640) + 'px';
+</script></body></html>
