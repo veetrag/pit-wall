@@ -408,7 +408,11 @@ export function processRadioTick(
   }
   next.prevLap = state.lap
 
-  // 7. Gap to car ahead (low priority)
+  // 7. Gap to car ahead (low priority). Both lines are about the car AHEAD:
+  // gap_closing when we are catching it, gap_pulling when it is getting away
+  // from us. {n} is that gap in seconds. (2.3: the lines used to say "tenths"
+  // of a seconds value, and gap_pulling praised the player for pulling away
+  // while the car ahead was escaping.)
   const ahead = state.cars.find(c => c.position === pos - 1)
   if (ahead) {
     const curGap = Math.abs(player.raceTime - ahead.raceTime)

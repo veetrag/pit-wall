@@ -11,6 +11,7 @@ import { LapChart } from './LapChart'
 import { useStartsStore } from '@state/startsStore'
 import { useUiTap } from '@hooks/useUiTap'
 import { Pill, TyreChip, KitButton, EASE, useReducedMotion } from '@ui/kit'
+import { goalLabel } from './goalLabel'
 
 const REFUSAL = { par_one: 'THE AI ALREADY WINS FROM HERE', par_retired: 'TOO MUCH OF A LOTTERY FROM HERE — PICK ANOTHER LAP', lap_range: 'PICK A LAP INSIDE THE RACE', too_many_calls: 'TOO MANY CALLS BEFORE THIS LAP — PICK AN EARLIER LAP' } as const
 
@@ -98,7 +99,7 @@ export function MakeStartSheet({ recipe, calls, onClose }: { recipe: RaceRecipe;
           <span data-testid="share-code-text" style={{ userSelect: 'all', overflowWrap: 'anywhere', color: 'var(--white)' }}>{codeText}</span>
         </div>
       )}
-      {result?.ok && <div style={{ color: 'var(--white)', fontFamily: 'var(--font-body)', fontWeight: 800, letterSpacing: 1 }}>{`FINISH P${result.payload.expect.par - 1} OR BETTER`}</div>}
+      {result?.ok && <div style={{ color: 'var(--white)', fontFamily: 'var(--font-body)', fontWeight: 800, letterSpacing: 1 }}>{goalLabel(result.payload.expect.par - 1)}</div>}
       <div style={{ display: 'flex', gap: 8 }}>
         {!result?.ok
           ? <KitButton variant="primary" size="md" onClick={setStart}>SET START</KitButton>

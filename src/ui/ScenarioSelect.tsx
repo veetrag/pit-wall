@@ -9,6 +9,7 @@ import type { Compound } from '@engine/types'
 import { ScreenFrame, ScreenHeader, Pill, TyreChip, KitButton, CircuitOutline, Tabs, TraitPills, snapIn, EASE } from '@ui/kit'
 import { DailyCard } from '@ui/DailyCard'
 import { MyStarts } from '@ui/MyStarts'
+import { goalLabel } from './goalLabel'
 
 // Module scope, not per render -- this screen never needs to re-parse the
 // scenario data on every re-render.
@@ -125,7 +126,7 @@ function ScenarioCard({ spec, index, expanded, onToggle }: {
                 </div>
 
                 <div style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 15, letterSpacing: 1, color: 'var(--volt)' }}>
-                  {`FINISH P${spec.goal.position} OR BETTER`}
+                  {goalLabel(spec.goal.position)}
                 </div>
 
                 {/* stopPropagation: a tap on the button must not also collapse the card. */}

@@ -47,11 +47,11 @@ describe('the app version is stated once', () => {
      */
     const m = gradle.match(/versionCode\s+(\d+)/)
     expect(m).not.toBeNull()
-    // 2.1 is 14; 2.2 must be 15+.
-    expect(Number(m![1])).toBeGreaterThanOrEqual(15)
+    // 2.2 is 15 (live); 2.3 must be 16+.
+    expect(Number(m![1])).toBeGreaterThanOrEqual(16)
   })
 
-  it('this release is 2.2', () => {
-    expect(pkg.version).toBe('2.2')
+  it('this release is 2.3', () => {
+    expect(pkg.version).toBe('2.3')
   })
 })

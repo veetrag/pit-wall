@@ -1,4 +1,4 @@
-export { initRace, stepSector } from './race'
+export { initRace, stepSector, classifyCars } from './race'
 export { projectPitNow, projectPitState } from './projection'
 export { shouldAIPit, aiDecision, bestDryCompound } from './strategy'
 export type { AIDecision } from './strategy'

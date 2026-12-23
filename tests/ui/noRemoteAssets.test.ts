@@ -92,9 +92,12 @@ const XMLNS = /\bxmlns(:[a-z]+)?=["'][^"']*["']/gi
  * the app requests. Matched by file AND full line, so a second URL in the same
  * file, or this one used for a fetch somewhere else, is still caught.
  * 2.2: the Play listing link handed to the system share sheet.
+ * 2.3: the privacy policy link in Settings, which Capacitor opens in the
+ * system browser; the app itself requests nothing.
  */
 const SHARE_TEXT_LINES = new Set([
   "src/ui/share/shareCard.ts::export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.veetrag.pitwall'",
+  "src/ui/SettingsPanel.tsx::export const PRIVACY_URL = 'https://veetrag.github.io/pit-wall/privacy/'",
 ])
 
 describe('the app fetches nothing at runtime', () => {

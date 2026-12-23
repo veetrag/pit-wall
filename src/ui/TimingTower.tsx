@@ -4,6 +4,7 @@ import { useRaceStore } from '@state/raceStore'
 import { useSettingsStore } from '@state/settingsStore'
 import type { CarState, RaceState } from '@engine/types'
 import { effectiveOrder } from '@engine/penalties'
+import { classifyCars } from '@engine/race'
 import { TyreChip, PRESS, EASE, snapIn } from '@ui/kit'
 import { useUiTap } from '@hooks/useUiTap'
 import { useSafetyCarDeployCount } from '@hooks/useSafetyCar'
@@ -104,7 +105,9 @@ const DRS_PILL = {
 
 /** The player's road position and where they would classify with pending penalties added (spec §8.3). Null when none is pending. */
 export function playerEffectivePosition(state: RaceState): { road: number; after: number } | null {
-  const me = state.cars.find(c => c.isPlayer)
+  // Road position from race time, like the rows (2.3): state positions can be
+  // a tick stale after a pit call.
+  const me = classifyCars(state.cars).find(c => c.isPlayer)
   if (!me || me.retired || !(me.penalty && me.penalty.pendingSec > 0)) return null
   return { road: me.position, after: effectiveOrder(state).findIndex(c => c.isPlayer) + 1 }
 }
@@ -440,12 +443,16 @@ export function TimingTower() {
   const wide = nameFormat === 'full'
   const driverMap = new Map(config.drivers.map(d => [d.id, d]))
   const teamColorMap = new Map(config.teams.map(t => [t.id, t.colorPrimary]))
-  const leaderTime = raceState.cars.find(c => c.position === 1)?.raceTime ?? 0
-  const player = raceState.cars.find(c => c.isPlayer)
-  const sorted = [...raceState.cars].sort((a, b) => a.position - b.position)
+  // Classified with the engine's own rule, not read from car.position: a pit
+  // call adds the stop's time at once, but positions only re-sort on the next
+  // tick, and a paused race (a coach mark) can sit in that gap. Reading the
+  // stale positions showed the boxing car still leading with "+-7.0" gaps (2.3).
+  const sorted = classifyCars(raceState.cars)
+  const leaderTime = sorted[0]?.raceTime ?? 0
+  const player = sorted.find(c => c.isPlayer)
   const totalCars = sorted.length
 
-  const openCar = intelId ? raceState.cars.find(c => c.driverId === intelId) : undefined
+  const openCar = intelId ? sorted.find(c => c.driverId === intelId) : undefined
   const ghostPos = pitPanelOpen && projectionResult ? projectionResult.rejoinPosition : null
   const playerDriver = player ? driverMap.get(player.driverId) : undefined
   const playerCode = wide ? (playerDriver?.name ?? 'Player') : (playerDriver?.code ?? 'PLY')

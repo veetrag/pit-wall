@@ -8,6 +8,7 @@ import { useUiTap } from '@hooks/useUiTap'
 import { loadGameData } from '@data/validators'
 import type { Compound } from '@engine/types'
 import { Pill, TyreChip, KitButton, CircuitOutline, TraitPills, snapIn, EASE } from '@ui/kit'
+import { goalLabel } from './goalLabel'
 
 const GAME = loadGameData()
 const LONG = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })
@@ -93,7 +94,7 @@ export function DailyCard() {
         <TraitPills circuitId={d.circuitId} />
       </div>
       <div style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 15, letterSpacing: 1, color: 'var(--volt)' }}>
-        {`FINISH P${d.goal.position} OR BETTER`}
+        {goalLabel(d.goal.position)}
       </div>
       <div aria-live="polite">
         {best && <Pill tone={best.met ? 'volt' : 'dusk'}>{`TODAY'S BEST ${best.position === null ? 'DNF' : `P${best.position}`}${best.met ? ' ✓' : ''}`}</Pill>}

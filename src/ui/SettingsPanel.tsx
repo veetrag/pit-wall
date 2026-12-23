@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { EASE, PRESS, ScreenFrame, ScreenHeader, KitToggle, Segmented, Pill, useReducedMotion } from '@ui/kit'
+import { EASE, PRESS, ScreenFrame, ScreenHeader, KitToggle, Segmented, useReducedMotion } from '@ui/kit'
 import { useSettingsStore, type SimSpeed, type Difficulty, type TyrePalette, type TextSize } from '@state/settingsStore'
 import { useCoachStore } from '@state/coachStore'
 import { useSeasonStore } from '@state/seasonStore'
 import { useUiTap } from '@hooks/useUiTap'
+
+/** The published policy (docs/store/privacy-policy.md), also linked from the Play listing. */
+export const PRIVACY_URL = 'https://veetrag.github.io/pit-wall/privacy/'
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
 
@@ -100,11 +103,23 @@ export function SettingsScreen() {
           />
         </div>
 
-        <GroupHead title="Account" right={<Pill>Coming soon</Pill>} />
-        <KitToggle label="Cloud save" sub="Google Play Games" checked={false} onChange={() => {}} disabled />
+        {/* 2.3: this was a disabled toggle under a "Coming soon" pill, left over
+            from before 1.3. Cloud save has no switch: it runs on its own
+            whenever Play Games is signed in (App.tsx, startCloudSync). */}
+        <GroupHead title="Account" />
+        <div data-cloud-save className="slant-row" style={{ display: 'flex', flexDirection: 'column', minHeight: 64, justifyContent: 'center', padding: '8px 18px 8px 20px', background: 'var(--grape)' }}>
+          <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 15, color: 'var(--white)' }}>Cloud save</span>
+          <span style={{ fontFamily: 'var(--font-body)', fontWeight: 500, fontSize: 12, color: 'var(--lilac)' }}>
+            Automatic while you're signed in to Google Play Games
+          </span>
+        </div>
 
         <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 13, color: 'var(--lilac)' }}>Privacy policy · Coming soon</span>
+          {/* Capacitor opens an off-app URL in the system browser. */}
+          <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
+            style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 13, color: 'var(--lilac)', textDecoration: 'underline', textUnderlineOffset: 3, padding: '10px 0' }}>
+            Privacy policy
+          </a>
           <span style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, color: 'var(--lilac-dim)' }}>Pit Wall v{__APP_VERSION__}</span>
         </div>
       </div>

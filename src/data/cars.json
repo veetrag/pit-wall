@@ -49,7 +49,7 @@
       "history": "The definition of a solid midfield operation — no obvious weakness, no obvious strength, and a development rate that quietly keeps closing the gap."
     },
     {
-      "id": "halcyon", "name": "Halcyon F1",
+      "id": "halcyon", "name": "Halcyon Racing Works",
       "colorPrimary": "#5BC8FF", "colorSecondary": "#0A0E1A", "liveryAccent": "#FFFFFF",
       "archetype": "Great handling, fragile — mechanical grip but unreliable",
       "facets": { "power": 89, "aero": 92, "handling": 94, "reliability": 72, "pitCrew": 78 },
