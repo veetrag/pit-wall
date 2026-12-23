@@ -81,16 +81,27 @@ export function seasonEndBonusFor(championshipPosition: number): number {
   return loadGameData().tuning.career.seasonEndBonus[championshipPosition - 1] ?? 0
 }
 
-export function raceHeadline(pos: number, events: RaceEventSummary): string {
+/**
+ * The result screen's one-line summary.
+ *
+ * `grid` is the player's starting position when known. 2.3: "charged through
+ * the field" used to key on overtakesGained alone, which also counts the cars
+ * re-passed after a pit stop, so a pole-sitter who pitted and re-took the lead
+ * was told they had charged through the field. A comeback line now needs
+ * places actually gained from the grid; without a grid it is never claimed.
+ */
+export function raceHeadline(pos: number, events: RaceEventSummary, grid?: number): string {
   const { pitsDone, overtakesGained, hadRain } = events
+  const gained = grid === undefined ? 0 : grid - pos
   if (pos === 1) {
     if (pitsDone >= 2) return 'Two-stop gamble lands the win.'
-    if (overtakesGained >= 3) return 'Charged through the field to take P1.'
+    if (gained >= 3 && overtakesGained >= 3) return `Charged through the field from P${grid} to take P1.`
+    if (grid === 1) return 'From pole to the win.'
     return 'Converted the strategy into victory.'
   }
   if (pos <= 3) {
     if (hadRain) return `Smart tyre call in the wet secured P${pos}.`
-    if (overtakesGained >= 2) return `Fought through to the podium at P${pos}.`
+    if (gained >= 2 && overtakesGained >= 2) return `Fought through to the podium at P${pos}.`
     return `Held on for a hard-fought P${pos}.`
   }
   if (pos <= 5 && hadRain) return `Made the right call in the wet. P${pos}.`

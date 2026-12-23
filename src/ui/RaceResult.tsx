@@ -118,10 +118,12 @@ export function RaceResult() {
   const sorted = [...(lastRaceResults ?? [])].sort((a, b) => a.position - b.position)
   const podium = sorted.filter(r => r.position <= 3 && !r.retired)
   const isTopThree = !playerResult?.retired && (playerResult?.position ?? 99) <= 3
+  // Grid is only known while the result is pending (pendingRace); see gridLine.
+  const grid = resultPending ? pendingRace?.grid : undefined
   const headline = playerResult && lastRaceEvents
     ? (playerResult.retired
         ? RETIREMENT_HEADLINE[playerResult.retiredCause ?? 'tyre']
-        : raceHeadline(playerResult.position, lastRaceEvents))
+        : raceHeadline(playerResult.position, lastRaceEvents, grid))
     : null
   const isSeasonEnd = raceIndex >= TOTAL_RACES - 1
   // Grand Prix only (sprints write kind 'sprint'); the race on screen joins the
@@ -147,7 +149,6 @@ export function RaceResult() {
 
   // Grid is only known while the result is pending (pendingRace). A restored
   // legacy save has none, and a DNF has no finishing place to compare.
-  const grid = resultPending ? pendingRace?.grid : undefined
   let gridLine: string | null = null
   if (grid !== undefined && playerResult && !playerResult.retired) {
     const gain = grid - playerResult.position
