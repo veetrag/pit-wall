@@ -158,7 +158,7 @@ export function TyreRadios({ options, value, onChange, ariaLabel, tall = false, 
 
 export function RaceSetup() {
   const confirmRaceSetup = useSeasonStore(s => s.confirmRaceSetup)
-  const backToDriverSelect = useSeasonStore(s => s.backToDriverSelect)
+  const backFromRaceSetup = useSeasonStore(s => s.backFromRaceSetup)
   const uiTap = useUiTap()
   const raceIndex = useSeasonStore(s => s.raceIndex)
   const sprintRound = isSprintRound(raceIndex)
@@ -263,7 +263,7 @@ export function RaceSetup() {
 
   return (
     <ScreenFrame label="Race setup">
-      <ScreenHeader eyebrow="PRE-RACE SETUP" title="Race plan" onBack={backToDriverSelect} />
+      <ScreenHeader eyebrow="PRE-RACE SETUP" title="Race plan" onBack={backFromRaceSetup} />
 
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
