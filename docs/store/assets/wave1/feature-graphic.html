@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Play feature graphic (2.3 wave 1), 1024x500. Expects fonts/ and store/B-pit.png beside it (see compose.html).
+     Render: Chrome --headless=new --window-size=1024,500 --screenshot feature.html -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: 'Barlow'; font-weight: 800; src: url('fonts/barlow-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'BSD'; font-weight: 900; src: url('fonts/big-shoulders-display-latin-900-normal.woff2') format('woff2'); }
+*{box-sizing:border-box;margin:0}
+html,body{width:1024px;height:500px;overflow:hidden;background:#120E2B}
+.stage{position:relative;width:1024px;height:500px;overflow:hidden;background:radial-gradient(90% 120% at 15% 50%, #2A2160 0%, #120E2B 65%)}
+.stripes{position:absolute;inset:-40px;background:repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 34px, transparent 34px 90px)}
+.slash{position:absolute;top:-20px;bottom:-20px;left:640px;width:520px;background:#1B1542;transform:skewX(-14deg);box-shadow:-6px 0 0 #FFD60A}
+.helmet{position:absolute;left:52px;top:150px;width:170px;height:170px}
+.text{position:absolute;left:246px;top:132px}
+.kicker{font:800 19px/1 'Barlow';letter-spacing:6px;color:#FFD60A;margin-bottom:10px}
+h1{font:italic 900 124px/.86 'BSD';color:#fff;text-transform:uppercase;letter-spacing:-1px}
+.tag{margin-top:16px;font:800 26px/1.2 'Barlow';color:#CFC8F2;max-width:400px}
+.tag em{font-style:normal;color:#FFD60A}
+.phone{position:absolute;left:770px;top:40px;transform:rotate(6deg);border-radius:34px;padding:9px;background:#0A0820;
+  box-shadow:0 0 0 3px #3A2F7A, 0 26px 70px rgba(0,0,0,.6)}
+.screen{width:228px;height:470px;border-radius:26px;overflow:hidden}
+.screen img{width:228px;display:block;margin-top:-96px}
+</style></head><body><div class="stage"><div class="stripes"></div><div class="slash"></div>
+<svg class="helmet" viewBox="6 6 54 50"><path d="M8 38 Q8 10 34 8 Q58 8 58 34 L58 46 Q58 54 50 54 L18 54 Q8 54 8 46 Z" fill="#FFD60A"/><path d="M8 34 L58 30 L58 38 L8 42 Z" fill="#FF4F84"/><path d="M28 20 L56 18 Q59 27 56 28 L28 30 Q23 25 28 20 Z" fill="#06040F"/><path d="M31 21.5 L44 20.6 L43 23 L31 24 Z" fill="#FFFFFF" opacity=".55"/></svg>
+<div class="text"><div class="kicker">RACING STRATEGY</div><h1>Pit Wall</h1><div class="tag">Box now or stay out?<br><em>You make the call.</em></div></div>
+<div class="phone"><div class="screen"><img src="store/B-pit.png"></div></div>
+</div></body></html>
