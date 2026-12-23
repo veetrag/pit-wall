@@ -1,3 +1,110 @@
+# Store listing — wave 1 (ships with 2.3)
+
+**Status:** ready to paste; not yet applied in Play Console. Source: `docs/ROADMAP.md` Step 2,
+from the 2026-12-23 external review. Every line below is true of the 2.3 build; nothing describes
+a feature that hasn't shipped. Older sections below are kept as history.
+
+**Positioning line:** "Could you have made a better call?"
+
+### Title (Veet approved 2026-12-23)
+
+```
+Pit Wall: Racing Strategy
+```
+25 / 30. Keeps the brand and says the genre. No "F1" or "Formula" (trademark).
+
+### Short description
+
+```
+Master pit stops, outsmart rivals and win races. Offline. No ads.
+```
+65 / 80. Replaces the live "Call the pit stops, pick the tyres, win the race from the pit wall."
+It keeps "pit stops" and adds the two things the review found buried: offline, no ads. Compare the
+28-day numbers before and after (see `docs/store/metrics.md`); experiments need ~8,000+ install
+clicks, which Pit Wall won't reach.
+
+### Full description
+
+```
+Your tyres are fading. Rain is coming. Your closest rival has just pitted.
+
+Do you cover the stop, stay out, or gamble on the weather?
+
+Pit Wall is a motorsport strategy game. You never drive: you are the strategist on the pit wall, and the race is decided by the calls you make.
+
+── MAKE THE CALL ──
+
+• PIT NOW: see where you would rejoin, and who is around you, before you commit
+• TYRES: soft, medium, hard, intermediate and wet
+• PACE: push for lap time and pay in tyre life, or save and stretch the stint
+
+That is the whole control surface. It is small on purpose, and every call changes the race.
+
+── A RACE THAT IS NEVER SCRIPTED ──
+
+Every race runs on a sector-by-sector simulation. The undercut works because fresh tyres are genuinely faster, not because the game decided you deserved it. Tyres warm up and wear out, rubber builds on the racing line, DRS trains form, and safety cars, virtual safety cars and red flags arrive when the race produces them.
+
+── DISCOVER WHAT COULD HAVE BEEN ──
+
+After the flag, the debrief judges your calls. Try another plan and the game reruns the race across eight simulated futures: would an earlier stop, or a different tyre, have won it?
+
+── TODAY'S CHALLENGE ──
+
+A new race situation every day, the same for everyone. Take over mid-race and hit the target.
+
+── RACE YOUR FRIEND'S RACE ──
+
+Save any moment of a race as a code and send it. Your friend takes over in exactly the same spot, with the same car and the same weather. Can they beat you?
+
+── A CAREER, NOT A DEMO ──
+
+Fourteen circuits, ten fictional teams and twenty drivers. Qualify for your grid slot, then race a twelve-round season. Development points buy upgrades for your car and your driver, and your rivals develop too.
+
+The top of your car is rented, not owned: the final tier of each upgrade erodes over the winter, and only a championship pays enough to hold all of it. Fifteen badges record what you actually did, from a wet win to a win from P10.
+
+Also: handcrafted scenarios and classic races to jump straight into, sprint weekends, Rookie and Pro difficulty, high-contrast tyre colours, larger text and reduced motion.
+
+── WHAT IT DOESN'T DO ──
+
+No ads. No in-app purchases. No usage tracking. Nothing to buy, ever.
+
+The whole game runs on your phone and plays fully offline. Sign in to Play Games and your career is backed up; stay signed out and everything works the same, minus the backup.
+```
+2412 / 4,000 characters.
+
+Changes from the 1.3 text: opens on the dilemma instead of the premise; adds What If (TRY ANOTHER
+PLAN, 8 futures), the Daily, and shared starts, which all exist but weren't mentioned; keeps the
+"rented summit" career paragraph, which heads off "the game took my upgrades" reviews.
+
+### Screenshots (8, 1080×1920, in this order)
+
+`docs/store/assets/wave1/screenshots/`, captured on the 2.3 build and composed with
+`docs/store/assets/wave1/compose.html` (headline, then the real screen in a phone frame).
+
+| # | Headline | Screen |
+|---|---|---|
+| 01 | YOU CALL THE RACE | Race, L15, full timing tower |
+| 02 | BOX NOW OR STAY OUT? | Pit panel: rejoin P3, out-lap costs |
+| 03 | WHAT IF YOU HAD PITTED… | Debrief: L22 on Hards, P1 in 7 of 8 futures |
+| 04 | RAIN CHANGES EVERYTHING | Monsoon Bay, wet, Inters vs Wets |
+| 05 | BEAT TODAY'S CHALLENGE | Daily card |
+| 06 | BUILD A CHAMPIONSHIP TEAM | The Factory |
+| 07 | RACE YOUR FRIEND'S RACE | Make a Start sheet with share code |
+| 08 | PLAY OFFLINE. NO ADS. | Team picker car art |
+
+### Icon: B, the helmet (Veet, 2026-12-23)
+
+Upload `docs/store/assets/wave1/icon-concepts/B-helmet.png` (512×512, no alpha) as the Play icon.
+The app's launcher icon matches it from 2.3 (adaptive foreground inside the safe zone, background
+`#120E2B`). The other two concepts stay in the folder for reference.
+
+### Category: Strategy (Veet, 2026-12-23)
+
+Move from Racing to **Strategy** in Console → Store settings. It's the honest shelf for a game with
+no driving, and it's reversible.
+
+---
+
 # Play Store listing — 1.2 (versionCode 3)
 
 **Status:** final. Every field below is decided and ready to paste into the
