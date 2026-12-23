@@ -105,7 +105,9 @@ const DRS_PILL = {
 
 /** The player's road position and where they would classify with pending penalties added (spec §8.3). Null when none is pending. */
 export function playerEffectivePosition(state: RaceState): { road: number; after: number } | null {
-  const me = state.cars.find(c => c.isPlayer)
+  // Road position from race time, like the rows (2.3): state positions can be
+  // a tick stale after a pit call.
+  const me = classifyCars(state.cars).find(c => c.isPlayer)
   if (!me || me.retired || !(me.penalty && me.penalty.pendingSec > 0)) return null
   return { road: me.position, after: effectiveOrder(state).findIndex(c => c.isPlayer) + 1 }
 }
