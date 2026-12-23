@@ -261,6 +261,11 @@ interface SeasonStore {
   backToMenu: () => void
   backToTeamSelect: () => void
   backToDriverSelect: () => void
+  /**
+   * Back from race setup (2.3). Only a brand-new career that has not raced yet
+   * goes back to driver select; everyone else goes to the menu, season intact.
+   */
+  backFromRaceSetup: () => void
   /** Spec 1.6 §12: ACCEPT on the season-end offer -> pick one of the new team's drivers. */
   toNewTeamDriver: () => void
   backToChampionship: () => void
@@ -646,6 +651,14 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
   backToMenu() { set({ phase: 'menu' }) },
   backToTeamSelect() { set({ phase: 'team_select', playerDriverId: null }) },
   backToDriverSelect() { set({ phase: 'driver_select' }) },
+  backFromRaceSetup() {
+    // 2.3: this used to be backToDriverSelect from every round. Mid-season that
+    // put the player in the NEW-CAREER flow: picking the other driver swapped
+    // seats mid-championship, and one more back (team select) nulled
+    // playerDriverId, which the autosave reads as "season gone" and deletes.
+    const freshCareer = get().raceIndex === 0 && useCareerStore.getState().raceLog.length === 0
+    set({ phase: freshCareer ? 'driver_select' : 'menu' })
+  },
   toNewTeamDriver() {
     if (get().phase !== 'championship' || !useCareerStore.getState().pendingOffer) return
     set({ phase: 'new_team_driver' })

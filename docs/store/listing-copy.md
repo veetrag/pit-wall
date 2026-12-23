@@ -133,9 +133,9 @@ and the podium pays for it turns a perceived bug into the stated premise.
 
 ## What's new — 2.3
 
-A cleaner race. While you're in the pit lane the timing tower now shows the real order, with no more "+-" gaps. Badge pop-ups combine into one and clear after a few seconds, so they don't cover the buttons. Race headlines and radio calls now match what actually happened, and win goals read WIN THE RACE. Settings shows that cloud save is on and links to the privacy policy.
+A cleaner race, and a new icon. Backing out of race setup mid-season no longer ends your season. While you're in the pit lane the timing tower now shows the real order, with no more "+-" gaps. Badge pop-ups combine into one and clear after a few seconds. Race headlines and radio calls now match what actually happened, and win goals read WIN THE RACE. Settings shows that cloud save is on and links to the privacy policy.
 
-374 / 500 characters.
+422 / 500 characters.
 
 ---
 

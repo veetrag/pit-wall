@@ -51,7 +51,7 @@ export function useAndroidBackButton() {
           s.backToTeamSelect()
           return
         case 'race_setup':
-          s.backToDriverSelect()
+          s.backFromRaceSetup()
           return
 
         // At the top of the tree, back should behave like any other Android app
