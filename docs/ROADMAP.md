@@ -1,7 +1,8 @@
 # Pit Wall roadmap: "Could you have made a better call?"
 
 **Written:** 2026-12-23, from the external review of the game overview PDF
-(`docs/review/Pit-Wall-game-overview.pdf`). **Status:** proposed, waiting on Veet's calls in §7.
+(`docs/review/Pit-Wall-game-overview.pdf`). **Status:** approved 2026-12-23 with Veet's calls in §7;
+What If moved up to Step 4. Step 1 in progress.
 
 The review's core diagnosis, which this roadmap adopts:
 
@@ -97,7 +98,7 @@ Only claims that are true **today** (lesson: every line of copy must be true).
   Claude drafts 3 concepts, leading with a top-down yellow car on indigo; Veet picks.
 - **Category:** the review saw "Racing"; `listing-copy.md` argues for Strategy. Check in Console
   and settle it.
-- **Website field:** point it at the landing page once Step 7 ships; until then keep the
+- **Website field:** point it at the landing page once Step 8 ships; until then keep the
   privacy page.
 
 *Done when:* the new listing is live. Record the before-and-after 28-day numbers (impressions,
@@ -110,11 +111,30 @@ listing visitors, installs, conversion).
 - One Play link with UTM parameters per channel (Reddit, Instagram, YouTube, LinkedIn,
   WhatsApp, creators), so Console can show which channel works.
 
-### Phase 1 — The first minute and the waiting (weeks 2–4)
+### Phase 1 — The hero feature, the first minute and the waiting (weeks 2–5)
 
-#### Step 4 · Release 2.4 "First Call" (app)
+#### Step 4 · Release 2.4 "What If" (app)
 
-The review's top product change: show why Pit Wall is interesting inside 60 seconds.
+Turn the existing What-If panel into the hero moment.
+
+- The debrief leads with **"The call that mattered"**: the decision with the biggest swing, and
+  a small table (your call vs the alternatives, finish and gap).
+- **Decision quality vs outcome:** judge a call across the futures the game already simulates,
+  separately from what happened in this race: "Good decision, unlucky outcome: staying out was
+  the stronger choice on that forecast; the shower cost you three places."
+- **Replay from lap N:** watch your race and the alternative side by side (yellow and cyan on
+  the lap chart and track), then take control from that lap.
+
+- **Pit projection by difficulty** (Veet, 2026-12-23): on Pro the pit panel no longer shows the
+  recovery estimate ("recovers to ~P1 by lap 35"); Rookie keeps it.
+
+*Done when:* every judged call shows decision quality and outcome separately; replay matches
+the original race exactly up to the branch point (determinism test).
+
+#### Step 5 · Release 2.5 "First Call" (app)
+
+The review's top product change: show why Pit Wall is interesting inside 60 seconds. Builds on
+Step 4's What If presentation.
 
 - **First launch** goes straight to one hand-picked, genuinely simulated situation: Bengaluru,
   lap 49 of 56, leading on dying tyres, a rival on fresh softs closing by about 1.8 s a lap.
@@ -128,7 +148,7 @@ The review's top product change: show why Pit Wall is interesting inside 60 seco
 *Done when:* a new install reaches its first decision in under 60 seconds; existing saves are
 untouched; phone pass.
 
-#### Step 5 · Release 2.5 "Next Decision" (app)
+#### Step 6 · Release 2.6 "Next Decision" (app)
 
 Answers the PDF's own question on decision density: not more decisions, less waiting.
 
@@ -147,9 +167,9 @@ Answers the PDF's own question on decision density: not more decisions, less wai
 *Done when:* every trigger has a test; a full race on NEXT takes a fraction of the time with
 every key decision still shown; phone pass.
 
-### Phase 2 — Make every race an invitation (weeks 4–7)
+### Phase 2 — Make every race an invitation (weeks 5–8)
 
-#### Step 6 · Release 2.6 "Daily Call" (app)
+#### Step 7 · Release 2.7 "Daily Call" (app)
 
 - Identity: **DAILY CALL #N**, a short situation (60–120 seconds), on the home screen.
 - Everyone gets the same race that day: identical car, no career upgrades.
@@ -163,7 +183,7 @@ every key decision still shown; phone pass.
 *Done when:* the same date gives the same Daily on every device; reference strategies are
 deterministic and tested; share text fits WhatsApp.
 
-#### Step 7 · Release 2.7 "Challenge a Friend" + landing page (app + web)
+#### Step 8 · Release 2.8 "Challenge a Friend" + landing page (app + web)
 
 - **Rename:**
   - MAKE A START → CHALLENGE A FRIEND
@@ -186,22 +206,7 @@ deterministic and tested; share text fits WhatsApp.
 *Done when:* a link sent on WhatsApp opens the right race on a phone with the game installed,
 and the web page on a phone without it.
 
-### Phase 3 — Make people care (weeks 7–10)
-
-#### Step 8 · Release 2.8 "What If" (app)
-
-Turn the existing What-If panel into the hero moment.
-
-- The debrief leads with **"The call that mattered"**: the decision with the biggest swing, and
-  a small table (your call vs the alternatives, finish and gap).
-- **Decision quality vs outcome:** judge a call across the futures the game already simulates,
-  separately from what happened in this race: "Good decision, unlucky outcome: staying out was
-  the stronger choice on that forecast; the shower cost you three places."
-- **Replay from lap N:** watch your race and the alternative side by side (yellow and cyan on
-  the lap chart and track), then take control from that lap.
-
-*Done when:* every judged call shows decision quality and outcome separately; replay matches
-the original race exactly up to the branch point (determinism test).
+### Phase 3 — Make people care (weeks 8–10)
 
 #### Step 9 · Release 2.9 "Rivals and Radio" (app)
 
@@ -231,8 +236,9 @@ race; headlines are always true to the race (tested against race facts).
   This gives teams an identity and lengthens the career. Maxing everything costs 275 points;
   a winning season earns about 160, so the current horizon is under two seasons.
 - Balance lives in `upgrades.json`, measured against the usual gates.
-- *Framing is Veet's call (§7):* the review suggests "new regulations", which is close to the
-  rule changes ruled out on 2026-10-16.
+- *Framing (Veet, 2026-12-23):* present it as **new regulations** each winter. This is framing
+  for the erosion choice only; the simulation's rules don't change between seasons, so the
+  2026-10-16 ruling against real rule changes still stands.
 
 *Done when:* balance gates pass; a 5-season Monte-Carlo career shows a longer, still-winnable
 horizon.
@@ -248,7 +254,7 @@ Veet publishes; Claude prepares the posts, clips and assets.
 | Week 1–2 | Reddit | One honest maker post ("I got tired of arguing with pit strategies, so I built a game to find out if I'd do better") with a short clip of a real decision. Check each subreddit's self-promotion rules first. | Post drafts per subreddit; a 20–30 s gameplay clip |
 | Week 2 on | Instagram Reels / YouTube Shorts, on a separate Pit Wall account | 3–4 a week: "Box or stay out?" in 20 seconds (situation, countdown, outcome, Play link) | Scripts, hooks, screen recordings from the real sim. The deterministic engine lets us run "I simulated 100 races" experiments for content. |
 | Week 3 on | Fan communities | A small competition: 20 people, one challenge code, same race | The challenge, the rules, a results card |
-| After Step 7 | Small motorsport creators (5k–100k followers) | Offer each one their own challenge for their audience | Outreach note and a custom challenge per creator |
+| After Step 8 | Small motorsport creators (5k–100k followers) | Offer each one their own challenge for their audience | Outreach note and a custom challenge per creator |
 | Any time | LinkedIn | The maker story (Veet's choice how much to share) | A draft post with architecture and gameplay |
 | Season start | Race-weekend series | Friday dilemma, Sunday challenge, Monday "what would have happened", using fictional teams and circuits | A weekly content kit |
 
@@ -262,9 +268,9 @@ in store assets.
 The no-tracking promise stays.
 
 - **Play Console** is the main instrument (Step 3), with UTM links per channel.
-- **Observed playtests:** 10–15 people, watched in person or on a call, after Step 4. At this
+- **Observed playtests:** 10–15 people, watched in person or on a call, after Step 5. At this
   scale, watching beats percentages.
-- **Optional on-device Playtest Report** (small, after Step 5): a summary the player can choose
+- **Optional on-device Playtest Report** (small, after Step 6): a summary the player can choose
   to share through the share sheet. It never leaves the phone otherwise. Contents: time to first
   decision, races started and finished, overrides, replays, Daily attempts, use of NEXT/4×,
   challenges shared.
@@ -301,35 +307,28 @@ Aspirational milestone: **1,000 installs and 100 genuinely engaged players**.
 
 ---
 
-## 7. Veet's calls before we start
+## 7. Veet's calls (answered 2026-12-23)
 
-1. **Title:** rename to "Pit Wall: Racing Strategy"? (Step 2)
-2. **Icon:** OK to draft concepts, starting from a top-down yellow car? (Step 2)
-3. **Halcyon F1:** pick a new team name, or let Claude propose three. (Step 1)
-4. **The Winter framing:** "new regulations" (close to the Oct 16 ruling) or a neutral "winter
-   budget: what do you keep?" (Step 10)
-5. **Pit projection by difficulty:** should Pro hide or blur "recovers to ~P1 by lap 35"? The
-   review thinks it gives too much away. This is a feel call. (Step 8 or a small add-on)
-6. **Landing page and links on `veetrag.github.io`:** OK, including a user-site repo if App
-   Links need one? (Step 7)
-7. **Order:** keep the review's order (first minute, then Daily, then friends, then What If), or
-   bring What If forward?
-8. **Marketing voice:** how much of the maker story to use publicly (developer from India,
-   simulation background). Your call entirely.
-
----
+1. **Title:** yes, rename to "Pit Wall: Racing Strategy". (Step 2)
+2. **Icon:** yes, draft concepts starting from a top-down yellow car. (Step 2)
+3. **Halcyon F1:** Claude proposes new names. (Step 1)
+4. **The Winter framing:** "new regulations" is fine. (Step 10)
+5. **Pit projection on Pro:** yes, hide the recovery estimate. (Step 4)
+6. **Landing page and links on `veetrag.github.io`:** yes. (Step 8)
+7. **Order:** bring What If earlier. It is now Step 4, before First Call, which reuses it.
+8. **Marketing voice:** use very little of the maker story.
 
 ## 8. Progress
 
 | Step | What | Status |
 |---|---|---|
-| 1 | 2.3 Clean Lap | not started |
+| 1 | 2.3 Clean Lap | in progress |
 | 2 | Store listing wave 1 | not started |
 | 3 | Measurement baseline | not started |
-| 4 | 2.4 First Call | not started |
-| 5 | 2.5 Next Decision | not started |
-| 6 | 2.6 Daily Call | not started |
-| 7 | 2.7 Challenge a Friend + landing page | not started |
-| 8 | 2.8 What If | not started |
+| 4 | 2.4 What If | not started |
+| 5 | 2.5 First Call | not started |
+| 6 | 2.6 Next Decision | not started |
+| 7 | 2.7 Daily Call | not started |
+| 8 | 2.8 Challenge a Friend + landing page | not started |
 | 9 | 2.9 Rivals and Radio | not started |
 | 10 | 3.0 The Winter | not started |
