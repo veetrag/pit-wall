@@ -1,6 +1,6 @@
 # Store listing — wave 1 (ships with 2.3)
 
-**Status:** ready to paste; not yet applied in Play Console. Source: `docs/ROADMAP.md` Step 2,
+**Status:** applied in Play Console and sent for review with 2.3 on 2026-12-23. Source: `docs/ROADMAP.md` Step 2,
 from the 2026-12-23 external review. Every line below is true of the 2.3 build; nothing describes
 a feature that hasn't shipped. Older sections below are kept as history.
 
