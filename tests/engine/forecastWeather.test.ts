@@ -126,6 +126,14 @@ describe('forecastTimeline (spec 2.4 §5.1)', () => {
     expect(bridged).toBeGreaterThan(0)
   })
 
+  it('an allDry race stays DRY in every future, past the horizon too', () => {
+    const state = at(tl(TOTAL, 'DRY'))
+    const cfg: RaceConfig = { ...config, allDry: true }
+    for (let k = 0; k < 200; k++) {
+      expect(run(state, k, cfg)).toEqual(Array(TOTAL).fill('DRY'))
+    }
+  })
+
   it('ignores the real timeline beyond the horizon', () => {
     for (const base of [tl(LAP + 5, 'DAMP'), tl(TOTAL, 'DRY')]) {
       const other = base.map((w, i): WeatherState => (i > LAP + HORIZON ? 'WET' : w))

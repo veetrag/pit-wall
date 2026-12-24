@@ -31,7 +31,9 @@ export function forecastTimeline(stateAtCall: RaceState, config: RaceConfig, rng
     next = LADDER[LADDER.indexOf(now) + step] ?? now
   }
 
-  const climate = generateWeatherTimeline(totalLaps, config.circuit, config.tuning, rng)
+  const climate = generateWeatherTimeline(
+    totalLaps, config.circuit, config.tuning, rng, config.dryStart, config.allDry,
+  )
   // A window can reach past the horizon; the promised change still has to land.
   const heldTo = Math.max(lap + config.tuning.weather.forecastHorizon, f.kind === 'steady' ? 0 : changeLap)
 
