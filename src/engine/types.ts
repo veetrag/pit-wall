@@ -257,6 +257,8 @@ export interface TuningConstants {
     minShare: number
     timeoutMs: number
     whatIfMaxShift: number
+    luckPlaces: number
+    ghostRuns: number
   }
   // Car setup (docs/superpowers/specs/2026-10-09-car-setup-design.md section 2).
   setup: {
