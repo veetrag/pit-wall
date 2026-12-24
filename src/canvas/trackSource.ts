@@ -12,6 +12,8 @@ export interface TrackSnapshot {
   phase: RacePhase
   /** The alternative player car, drawn hollow on top of the real race. Null in a live race. */
   ghost: { car: CarState; label: string } | null
+  /** Replay only: changes on a jump between frames, and the canvas snaps instead of tweening. */
+  seek?: number
 }
 
 export interface TrackSource {

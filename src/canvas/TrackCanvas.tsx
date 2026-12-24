@@ -526,6 +526,7 @@ export function TrackCanvas({ source = liveTrackSource }: { source?: TrackSource
 
         // Initial car draw
         const initSnap = source.getState()
+        let lastSeek = initSnap.seek
         const { raceState, config } = initSnap
         if (raceState && config && arcTable && transform) {
           updateCars(app, dotMap, arcTable, transform, raceState, config)
@@ -669,6 +670,8 @@ export function TrackCanvas({ source = liveTrackSource }: { source?: TrackSource
 
         unsub = source.subscribe(state => {
           if (!alive || !arcTable || !transform) return
+          const jumped = state.seek !== lastSeek
+          lastSeek = state.seek
           syncGhost(state)
           if (state.raceState && state.config) {
             updateCars(app, dotMap, arcTable, transform, state.raceState, state.config)
@@ -692,6 +695,13 @@ export function TrackCanvas({ source = liveTrackSource }: { source?: TrackSource
               }
             }
             prevOvertakeCount = newCount
+          }
+          // A scrubbed replay: cars appear where they are, not swept round the
+          // lap, and passes from the skipped frames do not flash.
+          if (jumped) {
+            for (const ds of dotMap.values()) ds.displayT = ds.targetT
+            if (ghostSprite) ghostSprite.displayT = ghostSprite.targetT
+            flashExpiry.clear()
           }
         })
       })

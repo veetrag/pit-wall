@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useSeasonStore } from '@state/seasonStore'
 import { useDebriefStore } from '@state/debriefStore'
+import { useReplayStore } from '@state/replayStore'
+import { ReplayScreen } from './ReplayScreen'
 import { useUiTap } from '@hooks/useUiTap'
 import { loadGameData } from '@data/validators'
 import { HeroBand, KitButton, StandingRow, ScreenFrame, snapIn, useCountUp, useReducedMotion } from '@ui/kit'
@@ -34,6 +36,7 @@ export function SprintResult() {
   const [showAll, setShowAll] = useState(false)
   const job = useDebriefStore(s => s.job)
   const [sheet, setSheet] = useState(false)
+  const replayOpen = useReplayStore(s => s.status !== 'idle')
   const makeRef = useRef<HTMLDivElement>(null)
   // Focus returns to MAKE A START when the sheet closes.
   const closeSheet = () => { setSheet(false); requestAnimationFrame(() => makeRef.current?.querySelector('button')?.focus()) }
@@ -131,6 +134,7 @@ export function SprintResult() {
         )}
       </div>
       {sheet && job?.recipe && <MakeStartSheet recipe={job.recipe} calls={job.calls} onClose={closeSheet} />}
+      {replayOpen && <ReplayScreen />}
     </ScreenFrame>
   )
 }

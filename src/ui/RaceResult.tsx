@@ -11,6 +11,8 @@ import { LapChartCard } from './LapChart'
 import { HelmetAvatar } from './HelmetAvatar'
 import { HeroBand, KitButton, Pill, liveryOf, snapIn, useCountUp, useReducedMotion, ScreenFrame } from '@ui/kit'
 import { useDebriefStore } from '@state/debriefStore'
+import { useReplayStore } from '@state/replayStore'
+import { ReplayScreen } from './ReplayScreen'
 import { useCareerStore } from '@state/careerStore'
 import { ShareButton } from './share/ShareButton'
 import { maybeAskForReviewAfterRace } from '@sync/platformBridge'
@@ -87,6 +89,7 @@ function Confetti() {
 }
 
 export function RaceResult() {
+  const replayOpen = useReplayStore(s => s.status !== 'idle')
   // MENU navigates. It does NOT abandon anything.
   //
   // This button called playAgain() before the career landed, which nulled
@@ -420,6 +423,7 @@ export function RaceResult() {
         )}
       </div>
       {sheet && job?.recipe && <MakeStartSheet recipe={job.recipe} calls={job.calls} onClose={closeSheet} />}
+      {replayOpen && <ReplayScreen />}
     </ScreenFrame>
   )
 }

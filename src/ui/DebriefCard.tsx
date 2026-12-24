@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useDebriefStore } from '@state/debriefStore'
+import { CALL_TYRE } from '@state/replayStore'
 import { useSettingsStore } from '@state/settingsStore'
 import { KitButton } from '@ui/kit'
 import { WhatIfPanel } from './WhatIfPanel'
-import type { Alternative, CallVerdict, JudgedCall, Compound } from '@engine/types'
+import type { Alternative, CallVerdict, JudgedCall } from '@engine/types'
 
-const TYRE: Record<Compound, string> = { S: 'SOFT', M: 'MEDIUM', H: 'HARD', I: 'INTER', W: 'WET' }
+const TYRE = CALL_TYRE
 const MAX_ROWS = 3
 const mono = { fontFamily: 'var(--font-body)', fontVariantNumeric: 'tabular-nums' as const }
 

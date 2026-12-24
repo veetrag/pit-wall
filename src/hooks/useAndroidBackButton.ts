@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { App } from '@capacitor/app'
 import { useSeasonStore } from '@state/seasonStore'
+import { useReplayStore } from '@state/replayStore'
 
 // Without a handler, Android's hardware back button finishes the activity from
 // any screen. On-device that was destructive rather than merely annoying: back
@@ -13,6 +14,12 @@ import { useSeasonStore } from '@state/seasonStore'
 export function useAndroidBackButton() {
   useEffect(() => {
     const listener = App.addListener('backButton', () => {
+      // The replay sits over the result screen: back closes it and nothing else.
+      if (useReplayStore.getState().status !== 'idle') {
+        useReplayStore.getState().close()
+        return
+      }
+
       // Read fresh state at press time — capturing it in the closure would
       // pin the phase from whenever this effect last ran.
       const s = useSeasonStore.getState()

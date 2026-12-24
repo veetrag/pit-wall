@@ -7,6 +7,8 @@ import { inProcessRunner, type DebriefJob, type DebriefRunner, type DebriefHandl
 let runner: DebriefRunner = inProcessRunner
 /** The app installs the Worker runner at startup; tests keep the in-process one. */
 export function setDebriefRunner(r: DebriefRunner): void { runner = r }
+/** The replay runs on the same runner as the debrief (2.4 §5.4). */
+export function getDebriefRunner(): DebriefRunner { return runner }
 
 let handle: DebriefHandle | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
