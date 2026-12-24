@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useDebriefStore } from '@state/debriefStore'
-import { CALL_TYRE } from '@state/replayStore'
-import { useSettingsStore } from '@state/settingsStore'
-import { KitButton } from '@ui/kit'
+import { CALL_TYRE, useReplayStore } from '@state/replayStore'
+import { useUiTap } from '@hooks/useUiTap'
+import { replayLaps } from '@engine/replayRun'
+import { KitButton, PRESS, EASE, useReducedMotion, snapIn } from '@ui/kit'
+import { leadRows, outcomeTag, qualityTag, verdictSentence } from './verdictCopy'
 import { WhatIfPanel } from './WhatIfPanel'
 import type { Alternative, CallVerdict, JudgedCall } from '@engine/types'
 
 const TYRE = CALL_TYRE
-const MAX_ROWS = 3
 const mono = { fontFamily: 'var(--font-body)', fontVariantNumeric: 'tabular-nums' as const }
 
 export function describeCall(c: JudgedCall): string {
@@ -34,51 +35,100 @@ export function describeAlternative(a: Alternative): string {
   }
 }
 
-function Dots({ label, positions }: { label: string; positions: number[] }) {
+const TAG_FILL = { gain: 'var(--gain)', hot: 'var(--hot)', quiet: 'var(--lilac-dim)' }
+
+function Tag({ fill, children }: { fill: keyof typeof TAG_FILL; children: string }) {
   return (
-    <div role="group" aria-label={label} style={{ ...mono, fontSize: 11, color: 'var(--lilac)' }}>
-      {positions.map((p, i) => <span key={i} style={{ marginRight: 6 }}>P{p}</span>)}
+    <span style={{ borderRadius: 999, padding: '3px 8px', background: TAG_FILL[fill], color: 'var(--ink)',
+      fontSize: 10, fontWeight: 800, letterSpacing: '0.08em' }}>{children}</span>
+  )
+}
+
+function Tags({ v }: { v: CallVerdict }) {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <Tag fill={v.quality === 'good' ? 'gain' : 'hot'}>{qualityTag(v.quality)}</Tag>
+      <Tag fill={v.outcome === 'lucky' ? 'gain' : v.outcome === 'unlucky' ? 'hot' : 'quiet'}>{outcomeTag(v.outcome)}</Tag>
     </div>
   )
 }
 
-function Row({ v, index, finish }: { v: CallVerdict; index: number; finish: string }) {
-  const [open, setOpen] = useState(false)
-  const reducedMotion = useSettingsStore(s => s.reducedMotion)
-  const better = v.better
+const KICKER = { fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--lilac-dim)' }
+const ROW = { display: 'grid', gridTemplateColumns: '1fr auto 60px', gap: 8, alignItems: 'center', width: '100%',
+  padding: '0 8px', textAlign: 'left' as const, fontSize: 12, borderTop: '1px solid var(--line-hair)' }
+// Dusk: the kit's grape secondary fill would vanish on this grape card.
+const REPLAY_FILL = { background: 'var(--dusk)' }
+
+/** The call that mattered (spec 2.4 §5.3): tags, the sentence, the futures table and its replay. */
+function Lead({ v, finish, field, futures }: { v: CallVerdict; finish: number; field: number; futures: number }) {
+  const [picked, setPicked] = useState(0)
+  const reduced = useReducedMotion()
+  const uiTap = useUiTap()
+  const openReplay = useReplayStore(s => s.open)
+  const alternative = v.alternatives[picked]?.alternative
+  const laps = alternative ? replayLaps(v.call, alternative) : null
+  return (
+    <motion.div {...snapIn(reduced)} role="region" aria-label="The call that mattered">
+      <div style={{ ...KICKER, color: 'var(--volt)' }}>THE CALL THAT MATTERED</div>
+      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 24,
+        color: 'var(--white)', margin: '4px 0 6px' }}>{describeCall(v.call)}</div>
+      <Tags v={v} />
+      <div style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--white)', marginTop: 8 }}>{verdictSentence(v, finish, field)}</div>
+      <div style={{ ...KICKER, margin: '10px 0 6px' }}>ACROSS {futures} FORECAST FUTURES</div>
+      {leadRows(v, field).map(r => {
+        const cells = (
+          <>
+            <span><span aria-hidden="true" style={{ display: 'inline-block', width: 14 }}>{r.key === picked ? '▶' : ''}</span>{r.label}</span>
+            <span style={{ ...mono, fontWeight: 700, color: 'var(--white)' }}>{r.typical === 'DNF' ? 'DNF' : `${r.typical} typ.`}</span>
+            <span style={{ ...mono, fontWeight: 700, color: 'var(--white)', textAlign: 'right' }}>{r.gap}</span>
+          </>
+        )
+        const key = r.key
+        return key === 'yours' ? (
+          <div key={key} style={{ ...ROW, minHeight: 36, color: 'var(--volt)', fontWeight: 700 }}>{cells}</div>
+        ) : (
+          <motion.button key={key} type="button" className="kit-focus" aria-pressed={key === picked}
+            whileTap={reduced ? undefined : { scale: 0.96 }} transition={PRESS} onClick={() => { uiTap(); setPicked(key) }}
+            style={{ ...ROW, minHeight: 48, borderWidth: '1px 0 0', fontFamily: 'var(--font-body)', cursor: 'pointer',
+              color: 'var(--lilac)', background: key === picked ? 'var(--night)' : 'transparent' }}>{cells}</motion.button>
+        )
+      })}
+      <div style={{ fontSize: 11, color: 'var(--lilac-dim)', marginTop: 6 }}>Gap = median time to your call at the flag.</div>
+      {alternative && laps && (
+        <KitButton variant="secondary" size="sm" style={{ ...REPLAY_FILL, width: '100%', marginTop: 10 }}
+          onClick={() => openReplay({ call: v.call, alternative })}>
+          ▶ REPLAY FROM L{laps.start}
+        </KitButton>
+      )}
+    </motion.div>
+  )
+}
+
+/** One of the other judged calls: its two labels and, where there is a lap, a small replay. */
+function Row({ v, index }: { v: CallVerdict; index: number }) {
+  const reduced = useReducedMotion()
+  const openReplay = useReplayStore(s => s.open)
+  // The better option, or the best runner-up when the call was good.
+  const alternative = v.better?.alternative ?? v.alternatives[0]?.alternative
+  const replayable = v.alternatives.length > 0 && alternative && replayLaps(v.call, alternative)
   return (
     <motion.div
-      initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+      initial={reduced ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: reducedMotion ? 0 : index * 0.08, ease: [0.2, 0, 0, 1] }}
-      style={{ padding: '10px 0', borderTop: '1px solid var(--line-hair)' }}
+      transition={{ delay: reduced ? 0 : index * 0.08, ease: EASE }}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 0', borderTop: '1px solid var(--line-hair)' }}
     >
-      <button type="button" className="debrief-row-btn" aria-expanded={open} onClick={() => setOpen(o => !o)}
-        style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none',
-          padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 600,
-          color: better ? 'var(--hot)' : 'var(--volt)' }}>
-          {better ? '▲ ' : '✓ '}{describeCall(v.call)}
-        </span>
-        <span style={{ ...mono, fontSize: 12, color: 'var(--lilac)' }}>
-          {better ? `you ${finish} · avg P${v.actual.meanPosition.toFixed(1)}` : 'GOOD CALL'}
-        </span>
+      <div style={{ flex: 1, display: 'grid', gap: 4 }}>
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--white)' }}>{describeCall(v.call)}</span>
+        <Tags v={v} />
+        {v.better && <span style={{ fontSize: 12, color: 'var(--lilac)' }}>Better: {describeAlternative(v.better.alternative)}</span>}
       </div>
-      {better && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 2 }}>
-          <span style={{ fontSize: 12, color: 'var(--white)' }}>Better: {describeAlternative(better.alternative)}</span>
-          <span style={{ ...mono, fontSize: 12, color: 'var(--white)' }}>
-            {`avg P${better.meanPosition.toFixed(1)} · ${Math.round(better.betterShare * better.positions.length)}/${better.positions.length}`}
-          </span>
-        </div>
-      )}
-      </button>
-      {open && (
-        <div style={{ marginTop: 6, display: 'grid', gap: 2 }}>
-          <Dots label="Your call, finishing positions" positions={v.actual.positions} />
-          {better && <Dots label="Better option, finishing positions" positions={better.positions} />}
-        </div>
+      {replayable && (
+        <KitButton variant="secondary" size="sm" ariaLabel={`Replay ${describeCall(v.call)}`}
+          style={{ ...REPLAY_FILL, fontSize: 14, padding: '0 14px' }}
+          onClick={() => openReplay({ call: v.call, alternative })}>
+          ▶ REPLAY
+        </KitButton>
       )}
     </motion.div>
   )
@@ -125,24 +175,22 @@ export function DebriefCard() {
     )
   }
 
-  // First three, plus every later verdict that has a better alternative.
-  const shown = result.verdicts.filter((v, i) => i < MAX_ROWS || v.better !== null)
-  const hidden = result.verdicts.length - shown.length
+  const lead = result.lead === null ? undefined : result.verdicts[result.lead]
+  const others = result.verdicts.filter(v => v !== lead)
+  // Positions beyond the field are a DNF; with no job there is no field to compare with.
+  const field = job?.config.drivers.length ?? Number.POSITIVE_INFINITY
   return (
     <div style={shell}>
-      <style>{'.debrief-row-btn:focus-visible{outline:2px solid var(--volt);outline-offset:2px}'}</style>
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>{title}
-        <span style={{ ...mono, fontSize: 11, color: 'var(--lilac-dim)' }}>
-          {result.verdicts.length} judged · {result.futures} futures</span></div>
       {result.retired && (
-        <div style={{ ...mono, fontSize: 11, color: 'var(--lilac)', marginTop: 4 }}>
+        <div style={{ ...mono, fontSize: 11, color: 'var(--lilac)', marginBottom: 6 }}>
           Retired L{result.retired.lap} · {result.retired.cause === 'tyre' ? 'tyre failure' : result.retired.cause}
         </div>
       )}
-      {shown.map((v, i) => <Row key={i} v={v} index={i} finish={result.retired ? 'DNF' : `P${result.finish}`} />)}
-      {hidden > 0 && (
-        <div style={{ fontSize: 11, color: 'var(--lilac-dim)', paddingTop: 8, borderTop: '1px solid var(--line-hair)' }}>
-          +{hidden} more judged good
+      {lead && <Lead v={lead} finish={result.finish} field={field} futures={result.futures} />}
+      {others.length > 0 && (
+        <div style={lead ? { marginTop: 14 } : undefined}>
+          <div style={{ ...KICKER, marginBottom: 6 }}>{lead ? 'YOUR OTHER CALLS' : 'YOUR CALLS'}</div>
+          {others.map((v, i) => <Row key={i} v={v} index={i} />)}
         </div>
       )}
       {job && !trying && (
