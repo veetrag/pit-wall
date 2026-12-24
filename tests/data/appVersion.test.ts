@@ -47,7 +47,7 @@ describe('the app version is stated once', () => {
      */
     const m = gradle.match(/versionCode\s+(\d+)/)
     expect(m).not.toBeNull()
-    // 2.3 is 16 (live); 2.4 must be 17+.
+    // 2.3 is 16 (in review); 2.4 must be 17+.
     expect(Number(m![1])).toBeGreaterThanOrEqual(17)
   })
 
