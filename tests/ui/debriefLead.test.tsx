@@ -76,6 +76,21 @@ describe('the call that mattered (2.4 §5.3)', () => {
     expect(open).toHaveBeenCalledWith({ call: pit.call, alternative: l19 })
   })
 
+  it('shows, pre-selects and replays the better option even when it is third by mean', () => {
+    const l21 = { ...l14, lap: 21 }
+    const third = o([4, 4])
+    show([{ ...pit, better: { ...third, alternative: l21, betterShare: 1 },
+      alternatives: [...pit.alternatives, { alternative: l21, outcome: third }] }], 0)
+    const rows = screen.getAllByRole('button', { name: /→ HARD, typical/ })
+    expect(rows.map(r => r.getAttribute('aria-label'))).toEqual([
+      'L21 → HARD, typical P4, gap −1.0 seconds', 'L14 → HARD, typical P3, gap −2.0 seconds',
+    ])
+    expect(rows[0]!.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('group', { name: 'Your call, typical P5' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /REPLAY FROM L14/ }))
+    expect(open).toHaveBeenCalledWith({ call: pit.call, alternative: l21 })
+  })
+
   it('has no REPLAY for a start-compound lead', () => {
     show([start], 0)
     expect(screen.getByRole('region', { name: 'The call that mattered' })).toBeTruthy()

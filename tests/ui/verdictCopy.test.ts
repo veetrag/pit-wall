@@ -88,6 +88,17 @@ describe('leadRows', () => {
     expect(leadRows(v, 20)[1]).toMatchObject({ typical: 'DNF', gap: 'DNF' })
   })
 
+  it('shows — when only your car has no time in the median pair', () => {
+    const v = verdict({ actual: o([21, 21, 5], [null, null, 100]), alternatives: [row([3, 3, 3], [90, 91, 92])] })
+    expect(leadRows(v, 20)[1]).toMatchObject({ typical: 'P3', gap: '—' })
+  })
+
+  it('puts the better option first, then the others by mean', () => {
+    const [a, b, c] = [row([3, 3, 3], [97, 97, 97]), row([4, 4, 4], [98, 98, 98], 19), row([5, 5, 5], [99, 99, 99], 21)]
+    const v = verdict({ actual, quality: 'poor', better: { ...c.outcome, alternative: c.alternative, betterShare: 1 }, alternatives: [a, b, c] })
+    expect(leadRows(v, 20).map(r => r.label)).toEqual(['Your call', 'L21 → HARD', 'L14 → HARD'])
+  })
+
   it('keeps a gap when only an outlier future retired', () => {
     const v = verdict({ actual, alternatives: [row([21, 5, 5], [null, 101, 102])] })
     expect(leadRows(v, 20)[1]).toMatchObject({ typical: 'P5', gap: '+2.0s' })

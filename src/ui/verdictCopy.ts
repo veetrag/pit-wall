@@ -61,12 +61,26 @@ function medianGap(mine: readonly (number | null)[], theirs: readonly (number | 
     return { gap, timed: false }
   }).sort((a, b) => (a.gap === b.gap ? 0 : a.gap - b.gap))
   const mid = pairs[Math.floor((pairs.length - 1) / 2)]
-  if (!mid?.timed) return 'DNF'
+  if (!mid) return 'DNF'
+  // Only your car is missing: there is nothing to measure against, and they did not fail to finish.
+  if (!mid.timed) return mid.gap === -Infinity ? '—' : 'DNF'
   const tenths = Math.round(mid.gap * 10) / 10
   return `${tenths < 0 ? '−' : '+'}${Math.abs(tenths).toFixed(1)}s`
 }
 
-/** The lead card's table: your call, then the two best alternatives (keyed by their index). */
+/**
+ * The two alternatives the lead card offers: the one its sentence names first
+ * (when there is one), then the others by mean finish.
+ */
+export function leadOptions(v: CallVerdict): CallVerdict['alternatives'] {
+  const better = v.better
+  if (!better) return v.alternatives.slice(0, 2)
+  const named = JSON.stringify(better.alternative)
+  const rest = v.alternatives.filter(a => JSON.stringify(a.alternative) !== named)
+  return [{ alternative: better.alternative, outcome: better }, ...rest].slice(0, 2)
+}
+
+/** The lead card's table: your call, then `leadOptions` (keyed by their index in it). */
 export function leadRows(v: CallVerdict, field: number): LeadRow[] {
   const typical = (positions: number[]) => {
     const p = typicalFinish(positions)
@@ -74,7 +88,7 @@ export function leadRows(v: CallVerdict, field: number): LeadRow[] {
   }
   return [
     { key: 'yours', label: 'Your call', typical: typical(v.actual.positions), gap: '—' },
-    ...v.alternatives.slice(0, 2).map((a, i): LeadRow => {
+    ...leadOptions(v).map((a, i): LeadRow => {
       const label = describeAlternative(a.alternative)
       return {
         key: i, label: label.charAt(0).toUpperCase() + label.slice(1),

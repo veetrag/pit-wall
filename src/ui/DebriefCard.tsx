@@ -5,7 +5,7 @@ import { CALL_TYRE, useReplayStore } from '@state/replayStore'
 import { useUiTap } from '@hooks/useUiTap'
 import { replayLaps } from '@engine/replayRun'
 import { KitButton, PRESS, EASE, useReducedMotion, snapIn } from '@ui/kit'
-import { leadRows, outcomeTag, qualityTag, verdictSentence } from './verdictCopy'
+import { leadOptions, leadRows, outcomeTag, qualityTag, verdictSentence } from './verdictCopy'
 import { WhatIfPanel } from './WhatIfPanel'
 import type { Alternative, CallVerdict, JudgedCall } from '@engine/types'
 
@@ -65,7 +65,7 @@ function Lead({ v, finish, field, futures }: { v: CallVerdict; finish: number; f
   const reduced = useReducedMotion()
   const uiTap = useUiTap()
   const openReplay = useReplayStore(s => s.open)
-  const alternative = v.alternatives[picked]?.alternative
+  const alternative = leadOptions(v)[picked]?.alternative
   const laps = alternative ? replayLaps(v.call, alternative) : null
   return (
     <motion.div {...snapIn(reduced)} role="region" aria-label="The call that mattered">
@@ -84,10 +84,12 @@ function Lead({ v, finish, field, futures }: { v: CallVerdict; finish: number; f
           </>
         )
         const key = r.key
+        const gap = r.gap === '—' ? '' : `, gap ${r.gap === 'DNF' ? r.gap : r.gap.replace(/s$/, ' seconds')}`
+        const label = `${r.label}, typical ${r.typical}${gap}`
         return key === 'yours' ? (
-          <div key={key} style={{ ...ROW, minHeight: 36, color: 'var(--volt)', fontWeight: 700 }}>{cells}</div>
+          <div key={key} role="group" aria-label={label} style={{ ...ROW, minHeight: 36, color: 'var(--volt)', fontWeight: 700 }}>{cells}</div>
         ) : (
-          <motion.button key={key} type="button" className="kit-focus" aria-pressed={key === picked}
+          <motion.button key={key} type="button" className="kit-focus" aria-label={label} aria-pressed={key === picked}
             whileTap={reduced ? undefined : { scale: 0.96 }} transition={PRESS} onClick={() => { uiTap(); setPicked(key) }}
             style={{ ...ROW, minHeight: 48, borderWidth: '1px 0 0', fontFamily: 'var(--font-body)', cursor: 'pointer',
               color: 'var(--lilac)', background: key === picked ? 'var(--night)' : 'transparent' }}>{cells}</motion.button>
