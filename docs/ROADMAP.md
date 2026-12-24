@@ -323,10 +323,10 @@ Aspirational milestone: **1,000 installs and 100 genuinely engaged players**.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | 2.3 Clean Lap | sent to Play production review 2026-12-23 (versionCode 16, full rollout) |
-| 2 | Store listing wave 1 | sent to Play review 2026-12-23 with 2.3: title, descriptions, helmet icon, feature graphic, 8 screenshots, category Strategy |
+| 1 | 2.3 Clean Lap | sent to Play production review 2026-12-23 (versionCode 16); superseded in review by 2.4 on 2026-12-25 (Veet's call), so 2.3 ships inside 2.4 |
+| 2 | Store listing wave 1 | sent to Play review 2026-12-23 with 2.3, review restarted 2026-12-25 with 2.4: title, descriptions, helmet icon, feature graphic, 8 screenshots, category Strategy |
 | 3 | Measurement baseline | baseline snapshot 2026-12-23 (funnel, sources, search terms, countries, crashes, ratings) + campaign links in `docs/store/metrics.md`; weekly Monday rows ongoing |
-| 4 | 2.4 What If | built, awaiting phone pass |
+| 4 | 2.4 What If | merged 2026-12-25; sent to Play production review 2026-12-25 (versionCode 17, full rollout, replaces 2.3 in review); phone pass pending |
 | 5 | 2.5 First Call | not started |
 | 6 | 2.6 Next Decision | not started |
 | 7 | 2.7 Daily Call | not started |
