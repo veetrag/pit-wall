@@ -15,7 +15,7 @@ const EDIT = { kind: 'stop' as const, stop: 0, lap: 8, compound: 'H' as const }
 function manual() {
   const whatIfs: { on: Parameters<NonNullable<DebriefRunner['whatIf']>>[2]; cancelled: boolean }[] = []
   const runner: DebriefRunner = {
-    start(_j, on) { setTimeout(() => on.done({ futures: 8, verdicts: [], finish: 5, retired: null }), 0); return { cancel() {} } },
+    start(_j, on) { setTimeout(() => on.done({ futures: 8, verdicts: [], finish: 5, retired: null, lead: null }), 0); return { cancel() {} } },
     whatIf(_j, _e, on) { const h = { on, cancelled: false }; whatIfs.push(h); return { cancel: () => { h.cancelled = true } } },
   }
   return { runner, whatIfs }
@@ -68,7 +68,7 @@ describe('what-if in the debrief store (spec 1.6 §5)', () => {
   })
 
   it('a runner without whatIf reports failed rather than hanging', async () => {
-    setDebriefRunner({ start(_j, on) { setTimeout(() => on.done({ futures: 8, verdicts: [], finish: 5, retired: null }), 0); return { cancel() {} } } })
+    setDebriefRunner({ start(_j, on) { setTimeout(() => on.done({ futures: 8, verdicts: [], finish: 5, retired: null, lead: null }), 0); return { cancel() {} } } })
     useDebriefStore.getState().start(job(), 'r1')
     await vi.waitFor(() => expect(useDebriefStore.getState().status).toBe('done'))
     useDebriefStore.getState().runWhatIf(EDIT)
