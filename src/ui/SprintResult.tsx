@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useSeasonStore } from '@state/seasonStore'
 import { useDebriefStore } from '@state/debriefStore'
@@ -32,6 +32,8 @@ export function SprintResult() {
   const retrySprint = useSeasonStore(s => s.retrySprint)
   const reduced = useReducedMotion()
   const uiTap = useUiTap()
+  // Nothing celebrates here; clear the flag so the next Grand Prix result does.
+  useEffect(() => { useSeasonStore.setState({ returnedFromRerun: false }) }, [])
   const data = useMemo(() => loadGameData(), [])
   const [showAll, setShowAll] = useState(false)
   const job = useDebriefStore(s => s.job)

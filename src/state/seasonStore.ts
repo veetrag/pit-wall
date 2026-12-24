@@ -229,6 +229,11 @@ interface SeasonStore {
   toRerunResult: () => void
   /** Back to the real result: BACK TO RESULT, or Android back mid-rerun. */
   endRerun: () => void
+  /**
+   * Set by endRerun so the result screen's remount does not celebrate the same
+   * result twice. UI only, never persisted; the screen clears it on mount.
+   */
+  returnedFromRerun: boolean
 
   // Season-scoped progression. Flat, separately-serialisable shapes so wiring
   // these into persistence later (deferred item 35) stays small.
@@ -531,6 +536,7 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
   lastSeasonBonus: 0,
   lastLadder: null,
   rerun: null,
+  returnedFromRerun: false,
 
   // Phase changes only: the rerun never touches results, standings, the
   // career or anything a save holds (spec 2.4 §5.5).
@@ -544,7 +550,7 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
   endRerun() {
     const r = get().rerun
     if (!r) return
-    set({ phase: r.returnTo, rerun: null })
+    set({ phase: r.returnTo, rerun: null, returnedFromRerun: true })
   },
 
   tierCost(attributeId) {

@@ -71,7 +71,7 @@ function Confetti() {
   if (reduced) return null
   const COLORS = ['var(--volt)', 'var(--hot)', 'var(--gain)', 'var(--lilac)', 'var(--white)']
   return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 3 }}>
+    <div data-confetti style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 3 }}>
       {Array.from({ length: 24 }, (_, i) => (
         <motion.div
           key={i}
@@ -106,6 +106,9 @@ export function RaceResult() {
     ? addResultsToStandings(committedStandings, lastRaceResults)
     : committedStandings
   const previewBadges = resultPending ? pendingBadges() : []
+  // Back from a rerun this is the same result again: no confetti, toasts or their haptic.
+  const [seen] = useState(() => useSeasonStore.getState().returnedFromRerun)
+  useEffect(() => { if (seen) useSeasonStore.setState({ returnedFromRerun: false }) }, [seen])
   const uiTap = useUiTap()
   const reduced = useReducedMotion()
   const data = useMemo(() => loadGameData(), [])
@@ -201,8 +204,8 @@ export function RaceResult() {
 
   return (
     <ScreenFrame label="Race result">
-      {isTopThree && <Confetti />}
-      <BadgeToast ids={previewBadges} />
+      {isTopThree && !seen && <Confetti />}
+      {!seen && <BadgeToast ids={previewBadges} />}
 
       <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative' }}>
         {/* 1. Hero: the finish, on a volt band */}

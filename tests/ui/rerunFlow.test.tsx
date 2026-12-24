@@ -22,6 +22,7 @@ import { useReplayStore } from '@state/replayStore'
 import { useScenarioStore } from '@state/scenarioStore'
 import { useDailyStore } from '@state/dailyStore'
 import { useStartsStore } from '@state/startsStore'
+import { useSettingsStore } from '@state/settingsStore'
 import { buildConfigFromRecipe, type RaceRecipe } from '@state/raceRecipe'
 import type { DebriefJob } from '@state/debriefRunner'
 import { useAndroidBackButton } from '@hooks/useAndroidBackButton'
@@ -187,6 +188,31 @@ describe('take control (2.4 §5.5)', () => {
     expect(screen.getByText(raceHeadline(2, EVENTS, s().pendingRace?.grid))).toBeTruthy()
     expect(seasonFacts()).toBe(before.replace('"rerun_racing"', '"result"'))
   }, 120_000)
+
+  it('BACK TO RESULT does not celebrate again; the next result mount does (2.4 final review)', async () => {
+    useSettingsStore.setState({ reducedMotion: false })
+    const toast = () => document.querySelector('[data-badge-toast]')
+    const confetti = () => document.querySelector('[data-confetti]')
+    for (const returnTo of ['result', 'sprint_result'] as const) {
+      toResult()
+      const view = render(<Harness />)
+      expect(toast(), 'premise: a new result announces its badges').not.toBeNull()
+      expect(confetti(), 'premise: a podium has confetti').not.toBeNull()
+      if (returnTo === 'sprint_result') act(() => { useSeasonStore.setState({ phase: 'sprint_result', sprintPending: true, lastSprintResults: [] }) })
+      act(() => { s().startRerun({ recipe: RECIPE, calls: CALLS, startLap: 3, realFinish: 2, returnTo }) })
+      act(() => { s().endRerun() })
+      expect(s().returnedFromRerun, 'consumed by the screen it returned to').toBe(false)
+      if (returnTo === 'result') {
+        expect(toast()).toBeNull()
+        expect(confetti()).toBeNull()
+      }
+      act(() => { useSeasonStore.setState({ phase: 'menu' }) })
+      act(() => { useSeasonStore.setState({ phase: 'result' }) })
+      expect(toast()).not.toBeNull()
+      expect(confetti()).not.toBeNull()
+      view.unmount()
+    }
+  }, 60_000)
 
   it('Android back mid-rerun returns to the result and drops the rerun race (Review Focus 5)', async () => {
     toResult()
