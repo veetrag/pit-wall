@@ -366,6 +366,7 @@ export function judgeCalls(
       outcome: luck,
       cause: luck === 'expected' ? null : findCause({
         decisionLap: stateAtCall.lap,
+        decisionStep: g.decisionStep,
         forecast: seen,
         horizon: config.tuning.weather.forecastHorizon,
         realTimeline,

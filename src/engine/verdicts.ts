@@ -26,6 +26,8 @@ const NEUTRALISATIONS: Partial<Record<IncidentKind, 'sc' | 'vsc' | 'red'>> = {
 export interface CauseInput {
   /** Engine lap index of the state the player decided on (indexes realTimeline, comparable to IncidentEvent.lap). */
   decisionLap: number
+  /** The same moment in sector steps: an incident counts from 3 * lap + sector >= decisionStep. */
+  decisionStep: number
   forecast: WeatherForecast
   horizon: number
   realTimeline: readonly WeatherState[]
@@ -33,11 +35,11 @@ export interface CauseInput {
   retired: DebriefResult['retired']
 }
 
-/** The first weather change after the decision, if the forecast failed to promise it. */
-function weatherCause({ decisionLap, forecast: f, realTimeline }: CauseInput): VerdictCause | null {
+/** The first weather change after the decision and before `end`, if the forecast failed to promise it. */
+function weatherCause({ decisionLap, forecast: f, realTimeline }: CauseInput, end: number): VerdictCause | null {
   const now = realTimeline[decisionLap]
   if (now === undefined) return null
-  for (let i = decisionLap + 1; i < realTimeline.length; i++) {
+  for (let i = decisionLap + 1; i < Math.min(end, realTimeline.length); i++) {
     const at = realTimeline[i]!
     if (SEVERITY[at] === SEVERITY[now]) continue
     const change = SEVERITY[at] > SEVERITY[now] ? 'rain' : 'drying'
@@ -53,16 +55,22 @@ function weatherCause({ decisionLap, forecast: f, realTimeline }: CauseInput): V
   return null
 }
 
-/** What the real race did after the call that the call couldn't know. Output laps are display laps. */
+/**
+ * What the real race did after the call that the call couldn't know. Nothing at
+ * or after the player's retirement lap counts, so their own crash's safety car
+ * reads as the crash. Output laps are display laps.
+ */
 export function findCause(i: CauseInput): VerdictCause | null {
-  const weather = weatherCause(i)
+  const r = i.retired
+  // retired.lap is a display lap; its engine lap index is one less.
+  const end = r ? r.lap - 1 : Number.POSITIVE_INFINITY
+  const weather = weatherCause(i, end)
   if (weather) return weather
   for (const e of i.incidents) {
     const which = NEUTRALISATIONS[e.kind]
-    if (which && e.lap > i.decisionLap) return { kind: 'neutralisation', which, lap: e.lap + 1 }
+    if (which && e.lap < end && 3 * e.lap + e.sector >= i.decisionStep) return { kind: 'neutralisation', which, lap: e.lap + 1 }
   }
-  // retired.lap is already a display lap. A tyre failure is the player's doing, not luck.
-  const r = i.retired
+  // A tyre failure is the player's doing, not luck.
   return r && r.cause !== 'tyre' ? { kind: 'retired', cause: r.cause, lap: r.lap } : null
 }
 

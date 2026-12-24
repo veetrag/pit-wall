@@ -33,7 +33,7 @@ const timeline = (at: number, to: WeatherState = 'DAMP', from: WeatherState = 'D
 const incident = (lap: number, kind: IncidentEvent['kind']): IncidentEvent =>
   ({ lap, sector: 0, kind, driverId: null, timeLoss: null })
 const RAIN = { kind: 'rain', fromLap: 4, toLap: 9, chance: 0.7 } as const   // width 6, third 2
-const base = { decisionLap: 10, forecast: RAIN, horizon: 10, realTimeline: timeline(99), incidents: [] as IncidentEvent[], retired: null }
+const base = { decisionLap: 10, decisionStep: 30, forecast: RAIN, horizon: 10, realTimeline: timeline(99), incidents: [] as IncidentEvent[], retired: null }
 
 describe('findCause', () => {
   const weather = (d: number, extra: Partial<Parameters<typeof findCause>[0]> = {}) =>
@@ -78,9 +78,30 @@ describe('findCause', () => {
   })
   it('weather outranks a neutralisation, which outranks a retirement', () => {
     const incidents = [incident(11, 'vsc_deployed')]
-    const retired = { lap: 14, cause: 'crash' } as const
+    const retired = { lap: 30, cause: 'crash' } as const
     expect(findCause({ ...base, realTimeline: timeline(19), incidents, retired })?.kind).toBe('weather_late')
     expect(findCause({ ...base, incidents, retired })?.kind).toBe('neutralisation')
+  })
+  it('the safety car the player\'s own crash brought out reads as the crash', () => {
+    const incidents = [{ ...incident(13, 'crash'), driverId: 'd_voss' }, incident(13, 'safety_car_deployed')]
+    expect(findCause({ ...base, incidents, retired: { lap: 14, cause: 'crash' } })).toEqual({ kind: 'retired', cause: 'crash', lap: 14 })
+  })
+  it('blames nothing that happened at or after the retirement', () => {
+    const retired = { lap: 14, cause: 'mechanical' } as const   // engine lap 13
+    const own = { kind: 'retired', cause: 'mechanical', lap: 14 }
+    expect(findCause({ ...base, realTimeline: timeline(19), retired })).toEqual(own)
+    expect(findCause({ ...base, realTimeline: timeline(13), retired })).toEqual(own)
+    expect(findCause({ ...base, incidents: [incident(20, 'vsc_deployed')], retired })).toEqual(own)
+    expect(findCause({ ...base, realTimeline: timeline(19), retired: { lap: 14, cause: 'tyre' } })).toBeNull()
+    expect(findCause({ ...base, incidents: [incident(12, 'vsc_deployed')], retired })?.kind).toBe('neutralisation')
+  })
+  it('counts an incident at or after the decision moment, sector by sector', () => {
+    const at = (sector: IncidentEvent['sector']) => findCause({
+      ...base, decisionStep: 31, incidents: [{ ...incident(10, 'safety_car_deployed'), sector }],
+    })
+    expect(at(0)).toBeNull()
+    expect(at(1)).toEqual({ kind: 'neutralisation', which: 'sc', lap: 11 })
+    expect(at(2)).toEqual({ kind: 'neutralisation', which: 'sc', lap: 11 })
   })
   it('a crash or mechanical retirement is a cause (lap already a display lap); a tyre is not', () => {
     expect(findCause({ ...base, retired: { lap: 14, cause: 'crash' } })).toEqual({ kind: 'retired', cause: 'crash', lap: 14 })
