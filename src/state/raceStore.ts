@@ -98,6 +98,12 @@ interface RaceStore {
   startScenarioRace: (spec: { circuitId: string; seed: number; playerDriverId: string; startLap: number; sprint?: boolean }) => void
   /** Enters a custom start at its handover: rebuilds the race from spec.recipe + spec.calls, keeping the live rng. No-op without both. */
   startCustomStartRace: (spec: ActiveChallenge) => void
+  /**
+   * The handover both a custom start and a rerun (2.4 §5.5) enter: the race
+   * rebuilt from the recipe and replayed with `calls` to the start of
+   * `startLap + 1`, racing, with the live rng. Not itself a recipe race.
+   */
+  startHandover: (recipe: RaceRecipe, calls: readonly PlayerCall[], startLap: number) => void
   initForStartSequence: () => void
   confirmRaceStart: () => void
   /** The RED FLAG card's RESTART: logs the restart_tyre call and starts the lights. */
@@ -223,8 +229,12 @@ export const useRaceStore = create<RaceStore>((set, get) => ({
 
   startCustomStartRace(spec) {
     if (!spec.recipe || !spec.calls) return
-    const config = buildConfigFromRecipe(spec.recipe)
-    const { state, rng } = handoverFromCalls(config, spec.calls, spec.startLap)
+    get().startHandover(spec.recipe, spec.calls, spec.startLap)
+  },
+
+  startHandover(recipe, calls, startLap) {
+    const config = buildConfigFromRecipe(recipe)
+    const { state, rng } = handoverFromCalls(config, calls, startLap)
     set({ phase: 'racing', config, raceState: state, rng, recipe: null, projectionResult: null, pitPanelOpen: false, playerInPit: false, playerCalls: [], stepCount: 0, pitEndTime: 0, pitLaneLoss: 0, lastStopTime: 0, lastStopSlow: 0, lastStopQueue: 0, hudAlerts: [], radioState: makeRadioState(state, config), radioRequest: null, requestTracker: makeRequestTracker(), playerTyreChanges: [] })
   },
 

@@ -4,6 +4,7 @@ import { TrackCanvas } from '@canvas/TrackCanvas'
 import { useReplayStore, replayTrackSource, ghostLabel, CALL_TYRE } from '@state/replayStore'
 import { useDebriefStore } from '@state/debriefStore'
 import { useClockStore } from '@state/clockStore'
+import { useSeasonStore } from '@state/seasonStore'
 import { useUiTap } from '@hooks/useUiTap'
 import { KitButton, useReducedMotion, snapIn, PRESS, EASE } from '@ui/kit'
 import type { CarState, WeatherState } from '@engine/types'
@@ -83,6 +84,8 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
   const appVisible = useClockStore(s => s.appVisible)
   const history = useDebriefStore(s => s.history)
   const recipe = useDebriefStore(s => s.job?.recipe)
+  // Only a season race or sprint result has somewhere for the rerun to come back to.
+  const onResult = useSeasonStore(s => s.phase === 'result' || s.phase === 'sprint_result')
   const { play, pause, setSpeed, seek, tick } = useReplayStore.getState()
 
   useEffect(() => {
@@ -127,7 +130,7 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
             onChange={e => seek(Number(e.target.value))}
             style={{ flex: 1, minWidth: 0, height: 48, margin: 0, accentColor: 'var(--white)' }} />
         </div>
-        {recipe && (
+        {recipe && onResult && (
           <KitButton variant="primary" size="md" style={{ width: '100%' }} onClick={onTakeControl}>
             {`TAKE CONTROL AT L${data.branchLap}`}
           </KitButton>
@@ -143,8 +146,22 @@ const shell: CSSProperties = {
   paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)', boxSizing: 'border-box',
 }
 
+/**
+ * TAKE CONTROL (spec 2.4 §5.5): closes the replay and starts a rerun of the
+ * real race from the take-control lap with the real calls, returning to the
+ * result screen it came from. A no-op off the race and sprint results.
+ */
+export function takeControl(): void {
+  const { job } = useDebriefStore.getState()
+  const { data } = useReplayStore.getState()
+  const { phase, startRerun } = useSeasonStore.getState()
+  if (!job?.recipe || !data || (phase !== 'result' && phase !== 'sprint_result')) return
+  useReplayStore.getState().close()
+  startRerun({ recipe: job.recipe, calls: job.calls, startLap: data.takeControlLap, realFinish: data.realFinish, returnTo: phase })
+}
+
 /** The full-screen replay (spec 2.4 §5.4, layout A). Nothing while the store is idle. */
-export function ReplayScreen({ onTakeControl = () => {} }: { onTakeControl?: () => void }) {
+export function ReplayScreen({ onTakeControl = takeControl }: { onTakeControl?: () => void }) {
   const status = useReplayStore(s => s.status)
   const circuit = useDebriefStore(s => s.job?.config.circuit.name)
   const close = useReplayStore(s => s.close)

@@ -32,6 +32,13 @@ export function useAndroidBackButton() {
         case 'sprint_racing':
           return
 
+        // A rerun (spec 2.4 §5.5) is throwaway: back, mid-race or at its
+        // result, returns to the real result it came from.
+        case 'rerun_racing':
+        case 'rerun_result':
+          s.endRerun()
+          return
+
         // Terminal screens own their own navigation (NEXT RACE / NEW SEASON /
         // PLAY AGAIN / ON TO THE GRAND PRIX); backing out of them has no
         // sensible meaning. Sprint setup has no back either: qualifying is done.

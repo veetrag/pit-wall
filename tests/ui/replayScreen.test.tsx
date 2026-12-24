@@ -87,6 +87,8 @@ describe('ReplayScreen (2.4 §5.4)', () => {
   })
 
   it('offers TAKE CONTROL only when the race has a recipe', () => {
+    // 2.4 §5.5: and only on a result screen it can come back to (rerunFlow.test.tsx covers the others).
+    useSeasonStore.setState({ phase: 'result' })
     const onTakeControl = vi.fn()
     const { unmount } = render(<ReplayScreen onTakeControl={onTakeControl} />)
     expect(screen.queryByRole('button', { name: /take control/i })).toBeNull()
