@@ -62,6 +62,30 @@ describe('ReplayScreen (2.4 §5.4)', () => {
     expect(useReplayStore.getState().status).toBe('idle')
   })
 
+  it('focuses ✕ on open, closes on Escape and gives focus back to the opener', () => {
+    useReplayStore.setState({ status: 'idle' })
+    const opener = document.body.appendChild(document.createElement('button'))
+    opener.focus()
+    render(<ReplayScreen />)
+    act(() => { useReplayStore.setState({ status: 'ready', req, data }) })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close replay' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(useReplayStore.getState().status).toBe('idle')
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+
+  it('closes quietly when the opener is gone', () => {
+    useReplayStore.setState({ status: 'idle' })
+    const opener = document.body.appendChild(document.createElement('button'))
+    opener.focus()
+    render(<ReplayScreen />)
+    act(() => { useReplayStore.setState({ status: 'failed' }) })
+    opener.remove()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(useReplayStore.getState().status).toBe('idle')
+  })
+
   it('offers TAKE CONTROL only when the race has a recipe', () => {
     const onTakeControl = vi.fn()
     const { unmount } = render(<ReplayScreen onTakeControl={onTakeControl} />)

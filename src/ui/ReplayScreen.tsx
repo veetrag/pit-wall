@@ -152,12 +152,22 @@ export function ReplayScreen({ onTakeControl = () => {} }: { onTakeControl?: () 
   const uiTap = useUiTap()
   const closeRef = useRef<HTMLButtonElement>(null)
   const open = status !== 'idle'
-  useEffect(() => { if (open) closeRef.current?.focus() }, [open])
+  useEffect(() => {
+    if (!open) return
+    // Still the button that opened the replay: nothing in here has taken focus yet.
+    const opener = document.activeElement
+    closeRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
+  }, [open, close])
   if (!open) return null
 
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label="Replay" {...snapIn(reduced)} style={shell}
-      onKeyDown={e => { if (e.key === 'Escape') close() }}>
+    <motion.div role="dialog" aria-modal="true" aria-label="Replay" {...snapIn(reduced)} style={shell}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '4px 6px 0 14px', flexShrink: 0 }}>
         <span style={{ ...label, color: 'var(--lilac-dim)' }}>REPLAY{circuit ? ` · ${circuit.toUpperCase()}` : ''}</span>
         <motion.button ref={closeRef} type="button" className="kit-focus" aria-label="Close replay"

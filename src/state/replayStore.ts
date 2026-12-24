@@ -145,7 +145,9 @@ function replaySnapshot(): TrackSnapshot {
   snapshotIndex = index
   const config = useDebriefStore.getState().job?.config
   const real = data?.real[index]
-  const ghost = data?.ghost[Math.min(index, data.ghost.length - 1)]?.cars.find(c => c.isPlayer)
+  // Up to the branch step the two races are the same one: a ghost would only sit on the player.
+  const parted = !!data && index > 3 * (data.branchLap - 1) - data.startStep
+  const ghost = parted ? data.ghost[Math.min(index, data.ghost.length - 1)]?.cars.find(c => c.isPlayer) : undefined
   snapshot = real && config && req
     ? { raceState: real, config, phase: 'racing', ghost: ghost ? { car: ghost, label: ghostLabel(req) } : null, seek: seekId }
     : EMPTY

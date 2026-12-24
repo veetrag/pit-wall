@@ -122,12 +122,14 @@ describe('replay track source', () => {
     expect(replayTrackSource()).toBe(source)
     expect(source.getState().raceState).toBeNull()
     openReady()
-    const snap = source.getState()
     const data = S().data!
-    expect(snap.raceState).toBe(data.real[0])
+    const shared = 3 * (data.branchLap - 1) - data.startStep   // last frame both races share
+    S().seek(shared + 1)
+    const snap = source.getState()
+    expect(snap.raceState).toBe(data.real[shared + 1])
     expect(snap.config).toBe(job.config)
     expect(snap.phase).toBe('racing')
-    expect(snap.ghost!.car).toBe(data.ghost[0]!.cars.find(c => c.isPlayer))
+    expect(snap.ghost!.car).toBe(data.ghost[shared + 1]!.cars.find(c => c.isPlayer))
     expect(snap.ghost!.label).toBe(ghostLabel(req))
     expect(source.getState()).toBe(snap)
 
@@ -138,11 +140,24 @@ describe('replay track source', () => {
     S().play()
     S().tick()
     expect(seen).toHaveBeenCalledTimes(1)
-    expect(source.getState().raceState).toBe(data.real[1])
+    expect(source.getState().raceState).toBe(data.real[shared + 2])
     expect(source.getState().seek).toBe(snap.seek)
-    S().seek(9)
+    S().seek(shared + 9)
     expect(source.getState().seek).not.toBe(snap.seek)   // the canvas snaps instead of tweening
     off()
+  })
+
+  it('has no ghost while the two races are still the same one', () => {
+    openReady()
+    const data = S().data!
+    const shared = 3 * (data.branchLap - 1) - data.startStep
+    expect(shared).toBeGreaterThan(0)
+    for (const i of [0, shared]) {
+      S().seek(i)
+      expect(replayTrackSource().getState().ghost).toBeNull()
+    }
+    S().seek(shared + 1)
+    expect(replayTrackSource().getState().ghost).not.toBeNull()
   })
 })
 

@@ -21,11 +21,10 @@ export { CIRCUIT_PATHS }
 const PLAYER_HIGHLIGHT = 0xFFD60A
 // Mirrors --lilac (--lilac-rgb in src/styles/tokens.css); Pixi cannot read CSS vars.
 const TRAIN_LINK = 0xCFC8F2
-// The replay ghost (2.4 §5.4): a hollow white car on an ink fill. Mirrors
-// --white (#FFFFFF) and --ink (#120E2B) in src/styles/tokens.css. Never cyan:
-// cyan is the Apex/Halcyon team colour and the wet tyre.
+// The replay ghost (2.4 §5.4): a hollow white car, no fill, so it never hides
+// the dot under it. Mirrors --white (#FFFFFF) in src/styles/tokens.css. Never
+// cyan: cyan is the Apex/Halcyon team colour and the wet tyre.
 const GHOST_RING = 0xFFFFFF
-const GHOST_FILL = 0x120E2B
 
 
 function hexToNum(hex: string): number {
@@ -499,8 +498,8 @@ export function TrackCanvas({ source = liveTrackSource }: { source?: TrackSource
           if (!ghostSprite) {
             const trail = new PIXI.Graphics()
             const gfx = new PIXI.Graphics()
-            // Same size as the player's dot, hollow: a 2px white ring on ink.
-            gfx.circle(0, 0, 7).fill({ color: GHOST_FILL }).stroke({ color: GHOST_RING, width: 2 })
+            // Same size as the player's dot, hollow: a 2px white ring.
+            gfx.circle(0, 0, 7).stroke({ color: GHOST_RING, width: 2 })
             const label = new PIXI.Text({
               text: ghost.label,
               style: { fontFamily: 'Barlow', fontWeight: '800', fontSize: 11, fill: GHOST_RING },
