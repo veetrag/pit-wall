@@ -161,7 +161,7 @@ describe('buildReplay (spec 2.4 §5.4)', () => {
     const ends: RaceState[] = []
     for (let k = 0; k < config.tuning.debrief.ghostRuns; k++) {
       const shared = replay(config, seed, calls, branchStep)
-      const rng = k === 0 ? shared.rng : createRng(futureSeed(seed, d.startStep, k))
+      const rng = k === 0 ? shared.rng : createRng(futureSeed(seed, branchStep, k))
       ends.push(simulate(opt.config, { state: withPlayerPlan(shared.state, opt.config), step: shared.step }, rng, opt.calls).state)
     }
     const finishes = ends.map(finishOf)

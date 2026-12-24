@@ -85,10 +85,11 @@ function lapRecorder(initial: number[], retired: boolean) {
  * the alternative, run `debrief.ghostRuns` times, keeping the run with the
  * median player finish (lower middle; ties go to the lowest run, so run 0).
  *
+ * Runs branch at the take-control step, 3 * (branch - 1), not at startStep.
  * Every ghost run shares the real race up to the start of the branch lap (the
  * take-control point), then swaps in the option's config and calls. Run 0
  * continues on the real race's own RNG (replayed afresh: an Rng can't be
- * cloned); run k >= 1 on createRng(futureSeed(seed, startStep, k)). Real
+ * cloned); run k >= 1 on createRng(futureSeed(seed, branchStep, k)). Real
  * weather throughout. Only the chosen run's frames are kept: the runs are
  * first played for their finishes, then the chosen one is played again.
  */
@@ -113,7 +114,7 @@ export function buildReplay(config: RaceConfig, seed: number, calls: readonly Pl
   // The shared past every ghost run branches from.
   const atBranch = replay(config, seed, calls, branchStep)
   const branchState = withPlayerPlan(atBranch.state, option.config)
-  const rngFor = (k: number): Rng => (k === 0 ? replay(config, seed, calls, branchStep).rng : createRng(futureSeed(seed, startStep, k)))
+  const rngFor = (k: number): Rng => (k === 0 ? replay(config, seed, calls, branchStep).rng : createRng(futureSeed(seed, branchStep, k)))
   const run = (k: number, observe?: (s: Readonly<RaceState>) => void) =>
     simulate(option.config, { state: branchState, step: atBranch.step }, rngFor(k), option.calls, Number.POSITIVE_INFINITY, observe)
 
