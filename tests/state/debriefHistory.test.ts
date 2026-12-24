@@ -14,7 +14,7 @@ vi.mock('@engine/debrief', async (importOriginal) => {
     ...real,
     judgeCalls: (): DebriefResult => {
       judged.historyFirst = useDebriefStore.getState().history !== null
-      return { futures: 0, finish: 1, verdicts: [], retired: null }
+      return { futures: 0, finish: 1, verdicts: [], retired: null, lead: null }
     },
   }
 })

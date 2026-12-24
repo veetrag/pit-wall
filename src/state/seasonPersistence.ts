@@ -93,6 +93,10 @@ const RESUME_PHASE: Record<SeasonPhase, ResumePhase | null> = {
   // round, so there is nothing to resume INTO -- and mapping any of these to a
   // real phase would let a scenario overwrite a championship in progress.
   scenario_select: null, scenario_racing: null, scenario_result: null,
+  // A rerun (spec 2.4 §5.5) changes no autosave: null leaves the last save --
+  // the real result it was started from -- exactly as it was. playerDriverId
+  // is still set, so the autosave does not clear it either.
+  rerun_racing: null, rerun_result: null,
 }
 
 const StandingSchema = z.object({ driverId: z.string(), points: z.number() })

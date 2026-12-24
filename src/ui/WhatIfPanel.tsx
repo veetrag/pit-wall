@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { useDebriefStore, whatIfFailureCopy } from '@state/debriefStore'
 import { playerStops, whatIfLapRange, addStopLapRange, whatIfInputs, replay, type WhatIfEdit, type WhatIfResult } from '@engine/debrief'
 import { initRace } from '@engine/race'
+import { typicalFinish } from '@engine/verdicts'
 import type { Compound } from '@engine/types'
 import { KitButton, TyreChip, TYRE_NAME, PRESS, useReducedMotion, snapIn } from '@ui/kit'
 import { useUiTap } from '@hooks/useUiTap'
@@ -13,8 +14,7 @@ const posText = (p: number, field: number) => (p > field ? 'DNF' : `P${p}`)
 /** Typical = median (lower middle of the sorted futures, so one DNF cannot drag it); range = best to worst. */
 export function futuresSummary(positions: readonly number[], fieldSize: number): { typical: string; range: string } {
   const s = [...positions].sort((a, b) => a - b)
-  const median = s[Math.floor((s.length - 1) / 2)] ?? 0
-  return { typical: posText(median, fieldSize), range: `${posText(s[0] ?? 0, fieldSize)}–${posText(s[s.length - 1] ?? 0, fieldSize)}` }
+  return { typical: posText(typicalFinish(positions), fieldSize), range: `${posText(s[0] ?? 0, fieldSize)}–${posText(s[s.length - 1] ?? 0, fieldSize)}` }
 }
 
 /** "Better in N" counts futures where the edited plan finished strictly ahead in the same future. */

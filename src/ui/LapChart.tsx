@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from 'react'
+import { Fragment, useId, useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import type { LapHistory, CarHistory } from '@engine/raceHistory'
 import { useReducedMotion, EASE } from '@ui/kit'
@@ -120,7 +120,11 @@ function Line({ car, g, tier, colour, reduced }: { car: CarHistory; g: Geometry;
   )
 }
 
-export function LapChart({ history, playerDriverId, markLap }: { history: LapHistory; playerDriverId: string; markLap?: number }) {
+export function LapChart({ history, playerDriverId, markLap, ghost, branchLap }: {
+  history: LapHistory; playerDriverId: string; markLap?: number
+  /** The replay's other call (2.4 §5.4): the player's positions per lap in that race, and where the two part. */
+  ghost?: number[]; branchLap?: number
+}) {
   const reduced = useReducedMotion()
   const uiTap = useUiTap()
   const crossId = `red-cross-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
@@ -178,9 +182,22 @@ export function LapChart({ history, playerDriverId, markLap }: { history: LapHis
           })}
         {ticks.map(l => <text key={l} x={g.x(l)} y={H - 4} textAnchor="middle" style={axisText}>{`L${l}`}</text>)}
         {yLabels.map(p => <text key={p} x={PAD.l - 6} y={g.y(p) + 3} textAnchor="end" style={axisText}>{`P${p}`}</text>)}
+        {/* x(l) is the end of lap l, so lap branchLap starts at x(branchLap - 1). */}
+        {branchLap !== undefined && (
+          <line data-branch-lap={branchLap} x1={g.x(branchLap - 1)} x2={g.x(branchLap - 1)} y1={PAD.t} y2={H - PAD.b}
+            style={{ stroke: 'var(--lilac)', strokeWidth: 1, opacity: 0.6 }} />
+        )}
         {ordered.map(car => (
-          <Line key={car.driverId} car={car} g={g} tier={tierOf(car.driverId)}
-            colour={TEAM_COLOR.get(car.teamId) ?? 'var(--lilac)'} reduced={reduced} />
+          <Fragment key={car.driverId}>
+            {ghost && car.driverId === playerDriverId && (
+              // A plain polyline: the pathLength draw-on would overwrite the dashes.
+              <polyline data-ghost data-stroke="var(--white)" strokeDasharray="5 4" fill="none"
+                points={ghost.map((p, lap) => `${g.x(lap).toFixed(1)},${g.y(p).toFixed(1)}`).join(' ')}
+                style={{ stroke: 'var(--white)', strokeWidth: 2, strokeLinejoin: 'round' }} />
+            )}
+            <Line car={car} g={g} tier={tierOf(car.driverId)}
+              colour={TEAM_COLOR.get(car.teamId) ?? 'var(--lilac)'} reduced={reduced} />
+          </Fragment>
         ))}
         {markLap !== undefined && (
           <line data-mark-lap={markLap} x1={g.x(markLap)} x2={g.x(markLap)} y1={PAD.t} y2={H - PAD.b} style={{ stroke: 'var(--volt)', strokeWidth: 2 }} />

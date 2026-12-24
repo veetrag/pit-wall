@@ -1,12 +1,12 @@
 import { cautionWashAlpha, cautionWashColor } from './cautionWash'
 import { useEffect, useRef } from 'react'
 import * as PIXI from 'pixi.js'
-import { useRaceStore } from '@state/raceStore'
+import { liveTrackSource, type TrackSource, type TrackSnapshot } from './trackSource'
 import { useSettingsStore } from '@state/settingsStore'
 import { CIRCUIT_PATHS } from '@data/circuitPaths'
 import { TEAM_HEX } from './teamHex'
 import { floodlightPoints } from './floodlights'
-import type { RaceState, RaceConfig, WeatherState } from '@engine/types'
+import type { CarState, RaceState, RaceConfig, WeatherState } from '@engine/types'
 import { trackGrip } from '@engine/track'
 import { trainLinkPairs } from './trainLinks'
 
@@ -21,6 +21,10 @@ export { CIRCUIT_PATHS }
 const PLAYER_HIGHLIGHT = 0xFFD60A
 // Mirrors --lilac (--lilac-rgb in src/styles/tokens.css); Pixi cannot read CSS vars.
 const TRAIN_LINK = 0xCFC8F2
+// The replay ghost (2.4 §5.4): a hollow white car, no fill, so it never hides
+// the dot under it. Mirrors --white (#FFFFFF) in src/styles/tokens.css. Never
+// cyan: cyan is the Apex/Halcyon team colour and the wet tyre.
+const GHOST_RING = 0xFFFFFF
 
 
 function hexToNum(hex: string): number {
@@ -69,7 +73,7 @@ function getCtrl(pts: Point[], i: number): Point {
 }
 
 // Build arc-length parameterized sample table from control points
-function buildArcTable(ctrlPts: Point[], totalSamples = 600): { pts: Point[]; cumLen: number[]; totalLen: number } {
+export function buildArcTable(ctrlPts: Point[], totalSamples = 600): { pts: Point[]; cumLen: number[]; totalLen: number } {
   const n = ctrlPts.length - 1
   const stepsPerSeg = Math.ceil(totalSamples / n)
   const pts: Point[] = []
@@ -95,7 +99,9 @@ function buildArcTable(ctrlPts: Point[], totalSamples = 600): { pts: Point[]; cu
   return { pts, cumLen, totalLen: cumLen[cumLen.length - 1]! }
 }
 
-function sampleAt(table: ReturnType<typeof buildArcTable>, fraction: number): Point {
+type ArcTable = ReturnType<typeof buildArcTable>
+
+function sampleAt(table: ArcTable, fraction: number): Point {
   const { pts, cumLen, totalLen } = table
   const target = ((fraction % 1) + 1) % 1 * totalLen
   let lo = 0, hi = cumLen.length - 1
@@ -109,7 +115,7 @@ function sampleAt(table: ReturnType<typeof buildArcTable>, fraction: number): Po
 }
 
 // Scale track points to fit canvas with padding
-function buildTransform(pts: Point[], cw: number, ch: number, pad = 28): (p: Point) => Point {
+export function buildTransform(pts: Point[], cw: number, ch: number, pad = 28): (p: Point) => Point {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
   for (const [x, y] of pts) {
     minX = Math.min(minX, x); minY = Math.min(minY, y)
@@ -131,6 +137,16 @@ type DotState = {
   isPlayer: boolean
   displayT: number   // lerped, used for rendering position
   targetT: number    // set on each sim tick
+}
+
+// The ghost's own interpolation slot: it shares the player's driverId, so it
+// must never live in the dot map.
+type GhostSprite = {
+  gfx: PIXI.Graphics
+  trail: PIXI.Graphics
+  label: PIXI.Text
+  displayT: number
+  targetT: number
 }
 
 const FLASH_DURATION_FRAMES = 40 // ~0.65s at 60fps
@@ -158,28 +174,44 @@ function lerpT(from: number, to: number, alpha: number): number {
   return ((from + dt * alpha) % 1 + 1) % 1
 }
 
+function lapTimeOf(config: RaceConfig): number {
+  const [a, b, c] = config.circuit.sectorBase
+  return (a ?? 28) + (b ?? 34) + (c ?? 28)
+}
+
+/**
+ * A car's place on the lap, 0..1, from its own race time. car.lap is the
+ * authoritative lap count (avoids raceTime drift over long races). The dot of
+ * a lapped car sits at its own lap fraction: subtracting whole laps behind the
+ * leader does not move it.
+ */
+export function carTrackT(car: Pick<CarState, 'raceTime' | 'lap'>, config: RaceConfig): number {
+  const lapTime = lapTimeOf(config)
+  const frac = lapTime > 0 ? Math.max(0, car.raceTime - car.lap * lapTime) / lapTime : 0
+  return ((frac % 1) + 1) % 1
+}
+
+/** Where a car's dot sits on screen once its interpolation settles. */
+export function carScreenPoint(car: CarState, config: RaceConfig, arcTable: ArcTable, transform: (p: Point) => Point): Point {
+  return transform(sampleAt(arcTable, carTrackT(car, config)))
+}
+
+/** The ghost is placed exactly like a car dot (it is a Car from the ghost run on the same circuit). */
+export function ghostScreenPoint(
+  ghost: NonNullable<TrackSnapshot['ghost']>, config: RaceConfig, arcTable: ArcTable, transform: (p: Point) => Point,
+): Point {
+  return carScreenPoint(ghost.car, config, arcTable, transform)
+}
+
 function updateCars(
   app: PIXI.Application,
   dotMap: Map<string, DotState>,
-  arcTable: ReturnType<typeof buildArcTable>,
+  arcTable: ArcTable,
   transform: (p: Point) => Point,
   state: RaceState,
   config: RaceConfig,
 ) {
-  const { s0, s1, s2 } = (() => {
-    const [a, b, c] = config.circuit.sectorBase
-    return { s0: a ?? 28, s1: b ?? 34, s2: c ?? 28 }
-  })()
-  const lapTime = s0 + s1 + s2
-
-  const leader = [...state.cars].sort((a, b) => a.position - b.position)[0]
-  if (!leader) return
-
-  // Use car.lap as authoritative lap count to avoid raceTime drift over long races
-  const getLapFrac = (c: { raceTime: number; lap: number }) =>
-    lapTime > 0 ? Math.max(0, c.raceTime - c.lap * lapTime) / lapTime : 0
-
-  const leaderProgress = getLapFrac(leader) % 1
+  if (state.cars.length === 0) return
 
   for (const car of state.cars) {
     let ds = dotMap.get(car.driverId)
@@ -199,11 +231,7 @@ function updateCars(
       dotMap.set(car.driverId, ds)
     }
 
-    // Position relative to leader, accounting for lapped cars
-    const carLapFrac = getLapFrac(car)
-    const lapsBehind = leader.lap - car.lap
-    const progress = ((carLapFrac - lapsBehind) % 1 + 1) % 1
-    ds.targetT = progress
+    ds.targetT = carTrackT(car, config)
 
     // Redraw dot
     ds.gfx.clear()
@@ -232,7 +260,7 @@ function updateCars(
 
 function drawTrack(
   graphics: PIXI.Graphics,
-  arcTable: ReturnType<typeof buildArcTable>,
+  arcTable: ArcTable,
   transform: (p: Point) => Point,
   trackTint = 0x3A4A70,
   wetSheenAlpha = 0,
@@ -297,7 +325,7 @@ function drawAtmosphere(graphics: PIXI.Graphics, cw: number, ch: number, atmosph
 const rubberAlpha = (grip: number) => 0.15 + 0.35 * grip
 function drawRubberLine(
   graphics: PIXI.Graphics,
-  arcTable: ReturnType<typeof buildArcTable>,
+  arcTable: ArcTable,
   transform: (p: Point) => Point,
   alpha: number,
 ) {
@@ -314,7 +342,7 @@ function drawRubberLine(
 
 function drawMarkers(
   graphics: PIXI.Graphics,
-  arcTable: ReturnType<typeof buildArcTable>,
+  arcTable: ArcTable,
   transform: (p: Point) => Point,
 ) {
   graphics.clear()
@@ -342,7 +370,11 @@ function drawMarkers(
   }
 }
 
-export function TrackCanvas() {
+/**
+ * The track map. Draws whatever its source says: the live race store by
+ * default, or recorded replay frames plus a ghost car (2.4 §5.4).
+ */
+export function TrackCanvas({ source = liveTrackSource }: { source?: TrackSource }) {
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -352,7 +384,7 @@ export function TrackCanvas() {
     const dotMap = new Map<string, DotState>()
     let alive = true
     let unsub: (() => void) | null = null
-    let arcTable: ReturnType<typeof buildArcTable> | null = null
+    let arcTable: ArcTable | null = null
     let transform: ((p: Point) => Point) | null = null
 
     const reducedMotion = useSettingsStore.getState().reducedMotion
@@ -396,7 +428,7 @@ export function TrackCanvas() {
         rainPool.length = 0
         rainPool.push(...makeRainPool(cw, ch))
 
-        const { config: initConfig } = useRaceStore.getState()
+        const { config: initConfig } = source.getState()
         const circuitKey = initConfig?.circuit?.trackPath?.replace('paths/', '').replace('.json', '') ?? 'bengaluru'
         const activePath = CIRCUIT_PATHS[circuitKey] ?? CIRCUIT_PATHS['bengaluru']!
         const rawPts = activePath.points as Point[]
@@ -447,8 +479,54 @@ export function TrackCanvas() {
           lastWeather = weatherState
         }
 
+        // The replay ghost: created on first use and hidden (never destroyed)
+        // when the snapshot drops it. A live race never creates it, so the
+        // live path does no ghost work at all.
+        let ghostSprite: GhostSprite | null = null
+        let ghostActive = false
+        const syncGhost = (snap: TrackSnapshot) => {
+          const ghost = snap.ghost
+          if (!ghost || !snap.config) {
+            if (ghostActive && ghostSprite) {
+              ghostSprite.gfx.visible = false
+              ghostSprite.trail.visible = false
+              ghostSprite.label.visible = false
+            }
+            ghostActive = false
+            return
+          }
+          if (!ghostSprite) {
+            const trail = new PIXI.Graphics()
+            const gfx = new PIXI.Graphics()
+            // Same size as the player's dot, hollow: a 2px white ring.
+            gfx.circle(0, 0, 7).stroke({ color: GHOST_RING, width: 2 })
+            const label = new PIXI.Text({
+              text: ghost.label,
+              style: { fontFamily: 'Barlow', fontWeight: '800', fontSize: 11, fill: GHOST_RING },
+            })
+            label.anchor.set(0.5, 1)
+            // On top of every car dot, as the spec asks.
+            app.stage.addChild(trail)
+            app.stage.addChild(gfx)
+            app.stage.addChild(label)
+            ghostSprite = { gfx, trail, label, displayT: 0, targetT: 0 }
+          }
+          const t = carTrackT(ghost.car, snap.config)
+          ghostSprite.targetT = t
+          if (!ghostActive) {
+            ghostSprite.displayT = t // snap in, like the dots on first render
+            ghostSprite.gfx.visible = true
+            ghostSprite.trail.visible = true
+            ghostSprite.label.visible = true
+          }
+          if (ghostSprite.label.text !== ghost.label) ghostSprite.label.text = ghost.label
+          ghostActive = true
+        }
+
         // Initial car draw
-        const { raceState, config } = useRaceStore.getState()
+        const initSnap = source.getState()
+        let lastSeek = initSnap.seek
+        const { raceState, config } = initSnap
         if (raceState && config && arcTable && transform) {
           updateCars(app, dotMap, arcTable, transform, raceState, config)
           resolveTrainLinks(raceState, config)
@@ -462,6 +540,7 @@ export function TrackCanvas() {
             const [wx, wy] = transform(sampleAt(arcTable, ds.displayT))
             ds.gfx.x = wx; ds.gfx.y = wy
           }
+          syncGhost(initSnap)
         }
 
         // t-lerp ticker: lerp in arc-length fraction space, handles wrap-around cleanly
@@ -469,7 +548,9 @@ export function TrackCanvas() {
           if (!arcTable || !transform) return
           frameCounter++
 
-          const currentWeather = useRaceStore.getState().raceState?.weatherState ?? 'DRY'
+          // One read per frame; the source hands back a cached snapshot.
+          const snap = source.getState()
+          const currentWeather = snap.raceState?.weatherState ?? 'DRY'
 
           // Deliberately modest per spec section 6 surface 5: the banner is the
           // signal, this is atmosphere. A flat 5% caution wash over the whole
@@ -485,7 +566,7 @@ export function TrackCanvas() {
           // renders in every phase except idle -- so without this the results
           // screen would sit under an unexplained yellow wash, with every
           // surface that could explain it already gone.
-          const { raceState: scState, phase: scPhase } = useRaceStore.getState()
+          const { raceState: scState, phase: scPhase } = snap
           const washAlpha = cautionWashAlpha(scState?.safetyCar ?? null, scPhase)
           const washColor = cautionWashColor(scState?.safetyCar ?? null)
           if (washAlpha !== lastWashAlpha || washColor !== lastWashColor) {
@@ -497,7 +578,7 @@ export function TrackCanvas() {
             lastWashColor = washColor
           }
 
-          const cars = useRaceStore.getState().raceState?.cars
+          const cars = snap.raceState?.cars
           const leaderId = cars ? [...cars].sort((a, b) => a.position - b.position)[0]?.driverId : undefined
 
           for (const ds of dotMap.values()) {
@@ -538,6 +619,26 @@ export function TrackCanvas() {
             }
           }
 
+          // The replay ghost: its own interpolation slot, the player trail's
+          // length but dashed. Kept under reduced motion, like the player trail.
+          if (ghostActive && ghostSprite) {
+            const g = ghostSprite
+            g.displayT = lerpT(g.displayT, g.targetT, 0.12)
+            const [gx, gy] = transform(sampleAt(arcTable, g.displayT))
+            g.gfx.x = gx; g.gfx.y = gy
+            g.label.x = gx; g.label.y = gy - 10
+            g.trail.clear()
+            const GHOST_TRAIL_STEPS = 8
+            for (let i = 0; i < GHOST_TRAIL_STEPS; i++) {
+              const t0 = ((g.displayT - (i + 0.25) * 0.006) % 1 + 1) % 1
+              const t1 = ((g.displayT - (i + 0.75) * 0.006) % 1 + 1) % 1
+              const [ax, ay] = transform(sampleAt(arcTable, t0))
+              const [bx, by] = transform(sampleAt(arcTable, t1))
+              g.trail.moveTo(ax, ay).lineTo(bx, by)
+                .stroke({ color: GHOST_RING, width: 1.5, alpha: (1 - i / GHOST_TRAIL_STEPS) * 0.7 })
+            }
+          }
+
           // DRS-train links: no clear() at all while there are none (DRS off).
           if (trainLinks.length > 0 || trainLinksDrawn) {
             trainGfx.clear()
@@ -566,8 +667,11 @@ export function TrackCanvas() {
           }
         })
 
-        unsub = useRaceStore.subscribe(state => {
+        unsub = source.subscribe(state => {
           if (!alive || !arcTable || !transform) return
+          const jumped = state.seek !== lastSeek
+          lastSeek = state.seek
+          syncGhost(state)
           if (state.raceState && state.config) {
             updateCars(app, dotMap, arcTable, transform, state.raceState, state.config)
             resolveTrainLinks(state.raceState, state.config)
@@ -591,6 +695,13 @@ export function TrackCanvas() {
             }
             prevOvertakeCount = newCount
           }
+          // A scrubbed replay: cars appear where they are, not swept round the
+          // lap, and passes from the skipped frames do not flash.
+          if (jumped) {
+            for (const ds of dotMap.values()) ds.displayT = ds.targetT
+            if (ghostSprite) ghostSprite.displayT = ghostSprite.targetT
+            flashExpiry.clear()
+          }
         })
       })
       .catch((err: unknown) => { if (alive) console.error('[TrackCanvas]', err) })
@@ -600,7 +711,7 @@ export function TrackCanvas() {
       unsub?.()
       try { app.destroy(true) } catch { /* */ }
     }
-  }, [])
+  }, [source])
 
   return <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 }

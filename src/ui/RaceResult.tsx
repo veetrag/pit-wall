@@ -11,6 +11,8 @@ import { LapChartCard } from './LapChart'
 import { HelmetAvatar } from './HelmetAvatar'
 import { HeroBand, KitButton, Pill, liveryOf, snapIn, useCountUp, useReducedMotion, ScreenFrame } from '@ui/kit'
 import { useDebriefStore } from '@state/debriefStore'
+import { useReplayStore } from '@state/replayStore'
+import { ReplayScreen } from './ReplayScreen'
 import { useCareerStore } from '@state/careerStore'
 import { ShareButton } from './share/ShareButton'
 import { maybeAskForReviewAfterRace } from '@sync/platformBridge'
@@ -69,7 +71,7 @@ function Confetti() {
   if (reduced) return null
   const COLORS = ['var(--volt)', 'var(--hot)', 'var(--gain)', 'var(--lilac)', 'var(--white)']
   return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 3 }}>
+    <div data-confetti style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 3 }}>
       {Array.from({ length: 24 }, (_, i) => (
         <motion.div
           key={i}
@@ -87,6 +89,7 @@ function Confetti() {
 }
 
 export function RaceResult() {
+  const replayOpen = useReplayStore(s => s.status !== 'idle')
   // MENU navigates. It does NOT abandon anything.
   //
   // This button called playAgain() before the career landed, which nulled
@@ -103,6 +106,9 @@ export function RaceResult() {
     ? addResultsToStandings(committedStandings, lastRaceResults)
     : committedStandings
   const previewBadges = resultPending ? pendingBadges() : []
+  // Back from a rerun this is the same result again: no confetti, toasts or their haptic.
+  const [seen] = useState(() => useSeasonStore.getState().returnedFromRerun)
+  useEffect(() => { if (seen) useSeasonStore.setState({ returnedFromRerun: false }) }, [seen])
   const uiTap = useUiTap()
   const reduced = useReducedMotion()
   const data = useMemo(() => loadGameData(), [])
@@ -198,8 +204,8 @@ export function RaceResult() {
 
   return (
     <ScreenFrame label="Race result">
-      {isTopThree && <Confetti />}
-      <BadgeToast ids={previewBadges} />
+      {isTopThree && !seen && <Confetti />}
+      {!seen && <BadgeToast ids={previewBadges} />}
 
       <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative' }}>
         {/* 1. Hero: the finish, on a volt band */}
@@ -420,6 +426,7 @@ export function RaceResult() {
         )}
       </div>
       {sheet && job?.recipe && <MakeStartSheet recipe={job.recipe} calls={job.calls} onClose={closeSheet} />}
+      {replayOpen && <ReplayScreen />}
     </ScreenFrame>
   )
 }

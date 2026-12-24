@@ -22,7 +22,7 @@ const edits: unknown[] = []
 let mode: 'done' | 'hang' | 'fail' = 'done'
 let failReason = 'x'
 const runner: DebriefRunner = {
-  start(_j, on) { on.done({ futures: 8, verdicts: [], finish: 5, retired: null }); return { cancel() {} } },
+  start(_j, on) { on.done({ futures: 8, verdicts: [], finish: 5, retired: null, lead: null }); return { cancel() {} } },
   whatIf(_j, e, on) {
     edits.push(e)
     if (mode === 'done') on.done({ mine: [5, 5, 4, 6, 5, 5, 4, 6], theirs: [3, 4, 3, 5, 2, 3, 4, 21] })

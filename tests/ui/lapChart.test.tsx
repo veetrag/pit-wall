@@ -176,3 +176,23 @@ describe('LapChartCard', () => {
     expect(screen.getByRole('region', { name: 'Lap chart' })).toBeTruthy()
   })
 })
+
+describe('replay extras (2.4 §5.4)', () => {
+  it('draws the ghost dashed white under the player line, and marks the branch', () => {
+    const ghost = Array.from({ length: 31 }, () => 3)
+    const { container } = render(<LapChart history={history()} playerDriverId={id(6)} ghost={ghost} branchLap={12} />)
+    const line = container.querySelector('[data-ghost]')!
+    expect(line.getAttribute('data-stroke')).toBe('var(--white)')
+    expect(line.getAttribute('stroke-dasharray')).toBeTruthy()
+    expect(line.getAttribute('points')!.split(' ')).toHaveLength(31)
+    const player = container.querySelector('[data-tier="player"]')!
+    expect(line.compareDocumentPosition(player) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // x(l) is the end of lap l: lap 12 starts at the end of lap 11 (30-lap axis, 30..330).
+    expect(container.querySelector('[data-branch-lap="12"]')!.getAttribute('x1')).toBe(String(30 + (11 / 30) * 300))
+  })
+
+  it('draws neither without the props', () => {
+    const { container } = render(<LapChart history={history()} playerDriverId={id(6)} />)
+    expect(container.querySelector('[data-ghost], [data-branch-lap]')).toBeNull()
+  })
+})

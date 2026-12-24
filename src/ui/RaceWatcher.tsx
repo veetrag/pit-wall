@@ -61,12 +61,16 @@ export function RaceWatcher() {
   const recordScenarioOutcome = useScenarioStore(s => s.recordOutcome)
   const toScenarioResult = useSeasonStore(s => s.toScenarioResult)
   const recordSprintResult = useSeasonStore(s => s.recordSprintResult)
+  const startHandover = useRaceStore(s => s.startHandover)
+  const toRerunResult = useSeasonStore(s => s.toRerunResult)
 
   const hasFiredRef = useRef(false)
   const scenarioFiredRef = useRef(false)
   const scenarioResetRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const sprintFiredRef = useRef(false)
   const sprintResetRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const raceResetRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const prevSeasonPhaseRef = useRef(seasonPhase)
 
   useEffect(() => () => {
     if (scenarioResetRef.current !== null) clearTimeout(scenarioResetRef.current)
@@ -108,7 +112,8 @@ export function RaceWatcher() {
         } catch { /* the debrief must never block recording the result */ }
       }
       recordRaceResult(positions, events, stints)
-      setTimeout(() => resetRace(), 1500)
+      // Tracked so a rerun started inside the 1.5 s can cancel it (it would reset the rerun's race).
+      raceResetRef.current = setTimeout(() => { raceResetRef.current = null; resetRace() }, 1500)
     }
   }, [racePhase]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -200,6 +205,48 @@ export function RaceWatcher() {
     if (scenarioResetRef.current !== null) clearTimeout(scenarioResetRef.current)
     scenarioResetRef.current = setTimeout(() => { scenarioResetRef.current = null; resetRace() }, 1500)
   }, [racePhase, seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /*
+   * The rerun (spec 2.4 §5.5). Keyed on the season phase alone: it starts
+   * once per TAKE CONTROL, whatever the race store still holds from the real
+   * race. A pending post-flag reset is cancelled first -- firing mid-rerun it
+   * would wipe the race the player is driving. Like a scenario, the handover
+   * skips the lights, so the clock is started here.
+   *
+   * Nothing is recorded at the flag: no result, no debrief (the real race's
+   * stays), no career, badges, scenario, daily or starts record.
+   */
+  useEffect(() => {
+    if (seasonPhase !== 'rerun_racing') return
+    const rerun = useSeasonStore.getState().rerun
+    if (!rerun) return
+    for (const ref of [raceResetRef, sprintResetRef]) {
+      if (ref.current !== null) { clearTimeout(ref.current); ref.current = null }
+    }
+    startHandover(rerun.recipe, rerun.calls, rerun.startLap)
+    setSpeed(1)
+  }, [seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (seasonPhase !== 'rerun_racing' || racePhase !== 'finished') return
+    // Read fresh: in the commit that enters the rerun, racePhase can still be
+    // the real race's 'finished' while the handover above has just replaced it.
+    if (useRaceStore.getState().phase !== 'finished') return
+    setSpeed(0)
+    toRerunResult()
+  }, [racePhase, seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Leaving the rerun by any route drops its race, so the next season race
+  // starts from idle and the result screen is left with nothing running.
+  useEffect(() => {
+    const prev = prevSeasonPhaseRef.current
+    prevSeasonPhaseRef.current = seasonPhase
+    const inRerun = (p: string) => p === 'rerun_racing' || p === 'rerun_result'
+    if (inRerun(prev) && !inRerun(seasonPhase)) {
+      setSpeed(0)
+      resetRace()
+    }
+  }, [seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return null
 }

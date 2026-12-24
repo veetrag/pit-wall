@@ -10,8 +10,10 @@ import { isSprintRound, sprintPointsFor } from './sprint'
 import { settleSeason, type LadderMove } from './teamLadder'
 import type { UpgradeOverlayInput } from './upgradeOverlay'
 import { seasonOffer } from './teamOffers'
+import type { PlayerCall } from '@engine/playerCalls'
+import type { RaceRecipe } from './raceRecipe'
 
-export type SeasonPhase = 'menu' | 'grid' | 'team_select' | 'driver_select' | 'development' | 'race_setup' | 'qualifying' | 'racing' | 'result' | 'championship' | 'how_to_play' | 'settings' | 'scenario_select' | 'scenario_racing' | 'scenario_result' | 'career' | 'sprint_setup' | 'sprint_racing' | 'sprint_result' | 'career_stats' | 'new_team_driver'
+export type SeasonPhase = 'menu' | 'grid' | 'team_select' | 'driver_select' | 'development' | 'race_setup' | 'qualifying' | 'racing' | 'result' | 'championship' | 'how_to_play' | 'settings' | 'scenario_select' | 'scenario_racing' | 'scenario_result' | 'career' | 'sprint_setup' | 'sprint_racing' | 'sprint_result' | 'career_stats' | 'new_team_driver' | 'rerun_racing' | 'rerun_result'
 
 // Type-only on purpose: seasonPersistence imports THIS module at runtime to
 // subscribe to the store, so a value import here would close a cycle.
@@ -54,6 +56,20 @@ export interface FinishPosition {
   position: number
   retired?: boolean
   retiredCause?: 'tyre' | 'mechanical' | 'crash' | null
+}
+
+/**
+ * A rerun (spec 2.4 §5.5): the real race replayed to `startLap` (engine lap)
+ * with the real calls, then played by the player. It writes nothing; at the
+ * end it goes back to `returnTo`, the result screen it was started from.
+ * `realFinish` is the real race's finish, cars + 1 for a retirement.
+ */
+export interface RerunSpec {
+  recipe: RaceRecipe
+  calls: PlayerCall[]
+  startLap: number
+  realFinish: number
+  returnTo: 'result' | 'sprint_result'
 }
 
 export const TOTAL_RACES = 12
@@ -204,6 +220,20 @@ interface SeasonStore {
   pendingSprint: SprintRecordInput | null
   /** True once this round's sprint is counted. Gates the Grand Prix and keeps the shared grid on a GP retry. */
   sprintBanked: boolean
+
+  /** The rerun in progress, or null. Never saved: the rerun phases resume to nothing (seasonPersistence). */
+  rerun: RerunSpec | null
+  /** From the result screen it returns to (`r.returnTo` must be the current phase); otherwise refused. */
+  startRerun: (r: RerunSpec) => void
+  /** The rerun reached the flag. */
+  toRerunResult: () => void
+  /** Back to the real result: BACK TO RESULT, or Android back mid-rerun. */
+  endRerun: () => void
+  /**
+   * Set by endRerun so the result screen's remount does not celebrate the same
+   * result twice. UI only, never persisted; the screen clears it on mount.
+   */
+  returnedFromRerun: boolean
 
   // Season-scoped progression. Flat, separately-serialisable shapes so wiring
   // these into persistence later (deferred item 35) stays small.
@@ -505,6 +535,23 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
   rivalDevelopment: {},
   lastSeasonBonus: 0,
   lastLadder: null,
+  rerun: null,
+  returnedFromRerun: false,
+
+  // Phase changes only: the rerun never touches results, standings, the
+  // career or anything a save holds (spec 2.4 §5.5).
+  startRerun(r) {
+    if (get().phase !== r.returnTo) return
+    set({ rerun: r, phase: 'rerun_racing' })
+  },
+  toRerunResult() {
+    if (get().rerun && get().phase === 'rerun_racing') set({ phase: 'rerun_result' })
+  },
+  endRerun() {
+    const r = get().rerun
+    if (!r) return
+    set({ phase: r.returnTo, rerun: null, returnedFromRerun: true })
+  },
 
   tierCost(attributeId) {
     const { tierCosts, attributes } = loadGameData().upgrades

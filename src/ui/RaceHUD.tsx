@@ -92,7 +92,7 @@ function SpeedControl() {
   )
 }
 
-export function StatusBar() {
+export function StatusBar({ rerun = false }: { rerun?: boolean }) {
   const raceState = useRaceStore(s => s.raceState)
   const config = useRaceStore(s => s.config)
   const phase = useRaceStore(s => s.phase)
@@ -111,6 +111,8 @@ export function StatusBar() {
           color: 'var(--lilac-dim)', letterSpacing: 1, textTransform: 'uppercase',
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
+          {/* A rerun (spec 2.4 §5.5) says so: it counts for nothing. */}
+          {rerun && <span data-testid="rerun-marker" style={{ color: 'var(--white)' }}>RERUN · </span>}
           {config?.circuit.name ?? ''}
         </div>
         <div style={{
@@ -284,7 +286,7 @@ export function useNewTutorialMarks(): void {
   }, [racePhase, scOwed, windowOwed, tempOwed, deployCount, lapsToStop, coldOutLap, request])
 }
 
-export function RaceHUD() {
+export function RaceHUD({ rerun = false }: { rerun?: boolean }) {
   const phase = useRaceStore(s => s.phase)
   useRetireCoachTutorial()
   useTutorialMarks()
@@ -315,7 +317,7 @@ export function RaceHUD() {
             {phase === 'starting' && <StartLights />}
 
             {/* Status bar: circuit · lap · speed controls */}
-            <StatusBar />
+            <StatusBar rerun={rerun} />
 
             <TrackBand live={live} />
 

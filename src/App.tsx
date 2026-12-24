@@ -30,6 +30,7 @@ import { RaceWatcher } from './ui/RaceWatcher'
 import { SettingsScreen } from './ui/SettingsPanel'
 import { ScenarioSelect } from './ui/ScenarioSelect'
 import { ScenarioResult } from './ui/ScenarioResult'
+import { RerunResult } from './ui/RerunResult'
 import { useAndroidBackButton } from './hooks/useAndroidBackButton'
 import { useAppVisibility } from './hooks/useAppVisibility'
 import { AppErrorBoundary } from './ui/AppErrorBoundary'
@@ -117,6 +118,8 @@ export default function App() {
           {phase === 'scenario_select' && <ScenarioSelect key="scenario_select" />}
           {phase === 'scenario_racing' && <RaceHUD key="scenario_race" />}
           {phase === 'scenario_result' && <ScenarioResult key="scenario_result" />}
+          {phase === 'rerun_racing' && <RaceHUD key="rerun_race" rerun />}
+          {phase === 'rerun_result' && <RerunResult key="rerun_result" />}
         </AnimatePresence>
       </div>
     </AppErrorBoundary>

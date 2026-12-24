@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useRaceStore } from '@state/raceStore'
 import { useCoachStore } from '@state/coachStore'
+import { useSettingsStore } from '@state/settingsStore'
 import { useCoachingActive } from '@hooks/useCoachingActive'
 import type { Compound, RaceConfig, RaceState } from '@engine/types'
 import { boxQueueEstimate } from '@engine/pitStop'
@@ -47,6 +48,8 @@ const ROW_STYLE = {
  * appear when the projection names that car (P1 has nobody ahead).
  */
 function ProjectionCard({ result, compoundLabel }: { result: ProjectionResult; compoundLabel: string }) {
+  // 2.4 §5.6: the recovery estimate is a Rookie-only aid; Pro reads the projection alone.
+  const showRecovery = useSettingsStore(s => s.difficulty) === 'rookie'
   const config = useRaceStore(s => s.config)
   const drivers = config?.drivers ?? []
   const reduced = useReducedMotion()
@@ -143,7 +146,7 @@ function ProjectionCard({ result, compoundLabel }: { result: ProjectionResult; c
       )}
 
 
-      {result.netEstimatePosition !== result.rejoinPosition && (
+      {showRecovery && result.netEstimatePosition !== result.rejoinPosition && (
         <div style={{
           fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: 'var(--lilac-dim)',
           fontVariantNumeric: 'tabular-nums', marginTop: 2,

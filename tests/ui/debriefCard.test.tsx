@@ -3,18 +3,21 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { DebriefCard, describeCall, describeAlternative } from '@ui/DebriefCard'
 import { useDebriefStore } from '@state/debriefStore'
 import { useSettingsStore } from '@state/settingsStore'
-import type { DebriefResult } from '@engine/types'
+import type { CallVerdict, DebriefResult } from '@engine/types'
 
-const o = (p: number[]) => ({ positions: p, meanPosition: p.reduce((a, b) => a + b, 0) / p.length })
+const o = (p: number[]) => ({ positions: p, times: p.map(x => 5400 + x), meanPosition: p.reduce((a, b) => a + b, 0) / p.length })
+// Neutral 2.4 labels; tests/ui/debriefLead.test.tsx covers them.
+const labels: Pick<CallVerdict, 'quality' | 'outcome' | 'cause' | 'swing' | 'alternatives' | 'forecast'> =
+  { quality: 'good', outcome: 'expected', cause: null, swing: 0, alternatives: [], forecast: { kind: 'steady' } }
 const result: DebriefResult = {
   futures: 8,
-  finish: 6, retired: null,
+  finish: 6, retired: null, lead: null,
   verdicts: [
-    { call: { kind: 'pit', lap: 25, compound: 'H' }, actual: o([6, 6, 7, 6, 6, 5, 7, 6]),
+    { ...labels, call: { kind: 'pit', lap: 25, compound: 'H' }, actual: o([6, 6, 7, 6, 6, 5, 7, 6]),
       better: { ...o([4, 4, 5, 4, 4, 4, 5, 4]), alternative: { kind: 'pit', lap: 22, compound: 'M' }, betterShare: 1 } },
-    { call: { kind: 'start', compound: 'M' }, actual: o([6, 6, 6, 6, 6, 6, 6, 6]), better: null },
-    { call: { kind: 'pace', lap: 31, mode: 'push' }, actual: o([6, 6, 6, 6, 6, 6, 6, 6]), better: null },
-    { call: { kind: 'plan', lap: 40, compound: 'S' }, actual: o([6, 6, 6, 6, 6, 6, 6, 6]), better: null },
+    { ...labels, call: { kind: 'start', compound: 'M' }, actual: o([6, 6, 6, 6, 6, 6, 6, 6]), better: null },
+    { ...labels, call: { kind: 'pace', lap: 31, mode: 'push' }, actual: o([6, 6, 6, 6, 6, 6, 6, 6]), better: null },
+    { ...labels, call: { kind: 'plan', lap: 40, compound: 'S' }, actual: o([6, 6, 6, 6, 6, 6, 6, 6]), better: null },
   ],
 }
 
@@ -29,30 +32,19 @@ describe('DebriefCard', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('61')
   })
 
-  it('shows a better alternative with ▲, both averages and the share', () => {
+  it('shows each call with its tags and names the better option', () => {
     useDebriefStore.setState({ status: 'done', result, raceKey: 'r', done: 0, total: 0 })
     render(<DebriefCard />)
-    expect(screen.getByText(/▲ PIT L25 → HARD/)).toBeTruthy()
+    expect(screen.getByText('PIT L25 → HARD')).toBeTruthy()
     expect(screen.getByText(/Better: L22 → MEDIUM/)).toBeTruthy()
-    expect(screen.getByText('you P6 · avg P6.1')).toBeTruthy()
-    expect(screen.getByText(/avg P4\.3 · 8\/8/)).toBeTruthy()
+    expect(screen.getAllByText('✓ GOOD DECISION')).toHaveLength(4)
   })
 
-  it('marks good calls with ✓ and collapses beyond three rows', () => {
+  it('lists every judged call', () => {
     useDebriefStore.setState({ status: 'done', result, raceKey: 'r', done: 0, total: 0 })
     render(<DebriefCard />)
-    expect(screen.getAllByText(/GOOD CALL/).length).toBe(2)
-    expect(screen.getByText(/\+1 more judged good/)).toBeTruthy()
-  })
-
-  it('expands a row to show each future', () => {
-    useDebriefStore.setState({ status: 'done', result, raceKey: 'r', done: 0, total: 0 })
-    render(<DebriefCard />)
-    const btn = screen.getByRole('button', { name: /PIT L25 → HARD/ })
-    expect(btn.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(btn)
-    expect(btn.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByLabelText(/your call, finishing positions/i).textContent).toContain('P6')
+    expect(screen.getByText('PLAN · PIT L40 → SOFT')).toBeTruthy()
+    expect(screen.queryByText(/more judged good/)).toBeNull()
   })
 
   it('shows a single dim line when unavailable', () => {
@@ -71,17 +63,6 @@ describe('DebriefCard', () => {
     expect(describeCall({ kind: 'start', compound: 'M' })).toBe('PLAN · START ON MEDIUM')
     expect(describeCall({ kind: 'pace', lap: 31, mode: 'push' })).toBe('PACE → PUSH L31')
     expect(describeAlternative({ kind: 'pace-none' })).toBe('no pace change')
-  })
-
-  it('shows a later better row and counts only good calls as hidden', () => {
-    const good = (lap: number) => ({ call: { kind: 'pace' as const, lap, mode: 'push' as const }, actual: o([6, 6]), better: null })
-    const late = { call: { kind: 'pit' as const, lap: 50, compound: 'S' as const }, actual: o([6, 6]),
-      better: { ...o([5, 5]), alternative: { kind: 'pit' as const, lap: 48, compound: 'M' as const }, betterShare: 1 } }
-    useDebriefStore.setState({ status: 'done', raceKey: 'r', done: 0, total: 0,
-      result: { futures: 2, finish: 6, retired: null, verdicts: [good(1), good(2), good(3), good(4), late] } })
-    render(<DebriefCard />)
-    expect(screen.getByText(/▲ PIT L50/)).toBeTruthy()
-    expect(screen.getByText(/\+1 more judged good/)).toBeTruthy()
   })
 })
 

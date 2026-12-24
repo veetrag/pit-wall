@@ -9,7 +9,7 @@ export type WeatherForecast =
   | { kind: 'steady' }
   | { kind: 'rain' | 'drying'; fromLap: number; toLap: number; chance: number }
 
-const SEVERITY: Record<WeatherState, number> = { DRY: 0, DAMP: 1, WET: 2 }
+export const SEVERITY: Record<WeatherState, number> = { DRY: 0, DAMP: 1, WET: 2 }
 
 /**
  * A fixed shift in [-1, 1) for one change in one race, hashed from the seed and

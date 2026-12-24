@@ -165,6 +165,8 @@ export const TuningSchema = z.object({
     minShare: z.number().min(0).max(1),
     timeoutMs: z.number().int().positive(),
     whatIfMaxShift: z.number().int().positive(),
+    luckPlaces: z.number().int().min(1),
+    ghostRuns: z.number().int().min(1),
   }),
   setup: z.object({
     _note: z.string().optional(),

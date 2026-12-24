@@ -1,3 +1,4 @@
+import type { WeatherForecast } from './forecast'
 import type { Wing } from './setup'
 
 export type Compound = 'S' | 'M' | 'H' | 'I' | 'W'
@@ -257,6 +258,8 @@ export interface TuningConstants {
     minShare: number
     timeoutMs: number
     whatIfMaxShift: number
+    luckPlaces: number
+    ghostRuns: number
   }
   // Car setup (docs/superpowers/specs/2026-10-09-car-setup-design.md section 2).
   setup: {
@@ -661,12 +664,33 @@ export type Alternative =
   | { kind: 'pace-none' }
   | { kind: 'wing'; wing: Wing }
 
-export interface OptionOutcome { meanPosition: number; positions: number[] }
+export interface OptionOutcome {
+  meanPosition: number
+  positions: number[]
+  /** The player's raceTime at the flag per future; null where they retired (2.4 §5.1). */
+  times: (number | null)[]
+}
+
+export type DecisionQuality = 'good' | 'poor'
+export type LuckOutcome = 'lucky' | 'unlucky' | 'expected'
+/** What the real race did after the call (2.4 §5.2). Laps are display laps. */
+export type VerdictCause =
+  | { kind: 'weather_unforecast'; change: 'rain' | 'drying'; lap: number }
+  | { kind: 'weather_late' | 'weather_early'; change: 'rain' | 'drying'; lap: number }
+  | { kind: 'neutralisation'; which: 'sc' | 'vsc' | 'red'; lap: number }
+  | { kind: 'retired'; cause: 'crash' | 'mechanical'; lap: number }
 
 export interface CallVerdict {
   call: JudgedCall
   actual: OptionOutcome
   better: (OptionOutcome & { alternative: Alternative; betterShare: number }) | null
+  quality: DecisionQuality
+  outcome: LuckOutcome              // real finish against this call's typical finish
+  cause: VerdictCause | null        // null when the outcome is 'expected' or nothing explains it
+  swing: number                     // places between the best and worst sensible option
+  /** Every option but the player's own, best mean finish first. */
+  alternatives: { alternative: Alternative; outcome: OptionOutcome }[]
+  forecast: WeatherForecast         // as the player saw it when deciding
 }
 
 export interface DebriefResult {
@@ -674,4 +698,5 @@ export interface DebriefResult {
   finish: number                   // the player's real finishing position (retired = cars + 1)
   verdicts: CallVerdict[]          // sorted by places left on the table, largest first
   retired: { lap: number; cause: 'tyre' | 'mechanical' | 'crash' } | null
+  lead: number | null              // index into verdicts: the call that mattered
 }

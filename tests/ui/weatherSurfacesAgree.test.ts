@@ -79,6 +79,8 @@ describe('every surface agrees about the opening weather', () => {
     const offenders: string[] = []
     for (const path of files) {
       if (path.endsWith('engine/weather.ts')) continue
+      // The debrief's forecast futures (2.4 spec §5.1) are the sanctioned second caller; they never feed a UI surface.
+      if (path.endsWith('engine/forecastWeather.ts')) continue
       for (const [i, line] of readFileSync(path, 'utf8').split('\n').entries()) {
         const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '')
         if (/generateWeatherTimeline\s*\(/.test(code) || /\+\s*999999/.test(code)) {
