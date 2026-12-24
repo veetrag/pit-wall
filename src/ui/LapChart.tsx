@@ -182,8 +182,9 @@ export function LapChart({ history, playerDriverId, markLap, ghost, branchLap }:
           })}
         {ticks.map(l => <text key={l} x={g.x(l)} y={H - 4} textAnchor="middle" style={axisText}>{`L${l}`}</text>)}
         {yLabels.map(p => <text key={p} x={PAD.l - 6} y={g.y(p) + 3} textAnchor="end" style={axisText}>{`P${p}`}</text>)}
+        {/* x(l) is the end of lap l, so lap branchLap starts at x(branchLap - 1). */}
         {branchLap !== undefined && (
-          <line data-branch-lap={branchLap} x1={g.x(branchLap)} x2={g.x(branchLap)} y1={PAD.t} y2={H - PAD.b}
+          <line data-branch-lap={branchLap} x1={g.x(branchLap - 1)} x2={g.x(branchLap - 1)} y1={PAD.t} y2={H - PAD.b}
             style={{ stroke: 'var(--lilac)', strokeWidth: 1, opacity: 0.6 }} />
         )}
         {ordered.map(car => (

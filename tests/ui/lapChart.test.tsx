@@ -187,7 +187,8 @@ describe('replay extras (2.4 §5.4)', () => {
     expect(line.getAttribute('points')!.split(' ')).toHaveLength(31)
     const player = container.querySelector('[data-tier="player"]')!
     expect(line.compareDocumentPosition(player) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(container.querySelector('[data-branch-lap="12"]')).not.toBeNull()
+    // x(l) is the end of lap l: lap 12 starts at the end of lap 11 (30-lap axis, 30..330).
+    expect(container.querySelector('[data-branch-lap="12"]')!.getAttribute('x1')).toBe(String(30 + (11 / 30) * 300))
   })
 
   it('draws neither without the props', () => {

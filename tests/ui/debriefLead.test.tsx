@@ -30,8 +30,8 @@ const pace: CallVerdict = {
   alternatives: [{ alternative: { kind: 'pace-none' }, outcome: o([7, 7]) }],
 }
 
-const show = (verdicts: CallVerdict[], lead: number | null) => {
-  const result: DebriefResult = { futures: 8, finish: 9, retired: null, lead, verdicts }
+const show = (verdicts: CallVerdict[], lead: number | null, retired: DebriefResult['retired'] = null) => {
+  const result: DebriefResult = { futures: 8, finish: 9, retired, lead, verdicts }
   useDebriefStore.setState({ status: 'done', result, job: null, raceKey: 'r', done: 0, total: 0 })
   return render(<DebriefCard />)
 }
@@ -128,5 +128,35 @@ describe('the call that mattered (2.4 §5.3)', () => {
     expect(screen.getByText('YOUR CALLS')).toBeTruthy()
     expect(screen.getByText(/PIT L16 → INTER/)).toBeTruthy()
     expect(screen.getByText(/START ON MEDIUM/)).toBeTruthy()
+  })
+})
+
+describe('no REPLAY for a car already out before the branch (2.4 final review)', () => {
+  const l27 = { ...l14, lap: 27 }
+  const l30: CallVerdict = {
+    ...pit, call: { kind: 'plan', lap: 30, compound: 'H' }, better: null,
+    alternatives: [{ alternative: { ...l27, kind: 'plan' }, outcome: o([3, 3]) }],
+  }
+  const out = (lap: number) => ({ lap, cause: 'mechanical' as const })
+
+  it('a failure on lap 6 leaves no REPLAY on the lead or on any other call', () => {
+    show([l30, { ...l30, call: { kind: 'plan', lap: 45, compound: 'H' } }], 0, out(6))
+    expect(screen.queryByRole('button', { name: /replay/i })).toBeNull()
+  })
+
+  it('out on the last lap before the branch counts as already out', () => {
+    show([l30], 0, out(26))
+    expect(screen.queryByRole('button', { name: /replay/i })).toBeNull()
+  })
+
+  it('a stop lost to a failure inside the window stays replayable', () => {
+    show([pit, l30], 1, out(28))
+    expect(screen.getByRole('button', { name: /REPLAY FROM L25/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Replay PIT L16 → INTER' })).toBeTruthy()
+  })
+
+  it('a failure on the branch lap itself keeps REPLAY', () => {
+    show([l30], 0, out(27))
+    expect(screen.getByRole('button', { name: /REPLAY FROM L25/ })).toBeTruthy()
   })
 })

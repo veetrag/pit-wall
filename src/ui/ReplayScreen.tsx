@@ -98,6 +98,8 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
   const you = real.cars.find(c => c.isPlayer)!
   const ghost = data.ghost[Math.min(index, data.ghost.length - 1)]!.cars.find(c => c.isPlayer)!
   const lap = Math.min(real.lap + 1, real.totalLaps)
+  // A car already out at the take-control lap has nothing to hand over.
+  const handover = data.real[3 * (data.branchLap - 1) - data.startStep]?.cars.find(c => c.isPlayer)
   const gap = you.retired || ghost.retired ? undefined : gapText(ghost.raceTime - you.raceTime)
 
   return (
@@ -116,7 +118,7 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
         </div>
         {history && (
           <LapChart history={history} playerDriverId={you.driverId}
-            ghost={data.ghostLapPositions} branchLap={data.branchLap} markLap={lap} />
+            ghost={data.ghostLapPositions} branchLap={data.branchLap} markLap={real.lap} />
         )}
       </div>
 
@@ -130,7 +132,7 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
             onChange={e => seek(Number(e.target.value))}
             style={{ flex: 1, minWidth: 0, height: 48, margin: 0, accentColor: 'var(--white)' }} />
         </div>
-        {recipe && onResult && (
+        {recipe && onResult && !handover?.retired && (
           <KitButton variant="primary" size="md" style={{ width: '100%' }} onClick={onTakeControl}>
             {`TAKE CONTROL AT L${data.branchLap}`}
           </KitButton>

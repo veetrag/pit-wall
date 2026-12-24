@@ -100,6 +100,31 @@ describe('ReplayScreen (2.4 §5.4)', () => {
     expect(onTakeControl).toHaveBeenCalled()
   })
 
+  it('has no TAKE CONTROL when the player is already retired at the take-control frame', () => {
+    useSeasonStore.setState({ phase: 'result' })
+    useDebriefStore.setState({ job: { ...job, recipe: {} as never } })
+    const at = 3 * (data.branchLap - 1) - data.startStep
+    const real = data.real.map((f, i) => i === at
+      ? { ...f, cars: f.cars.map(c => (c.isPlayer ? { ...c, retired: true } : c)) }
+      : f)
+    // A debrief job change closes the replay, so it is set up again in full.
+    useReplayStore.setState({ status: 'ready', req, data: { ...data, real } })
+    render(<ReplayScreen />)
+    expect(screen.getByRole('slider', { name: 'Replay position' })).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /take control/i })).toBeNull()
+  })
+
+  it('the chart playhead is the laps completed at the frame, one behind the LAP read-out', () => {
+    useDebriefStore.setState({ history: {
+      totalLaps: 20, lapsRun: 20, neutralisations: [],
+      cars: [{ driverId: player(0, 'real').driverId, teamId: player(0, 'real').teamId, isPlayer: true,
+        positions: [1, 1], pitLaps: [], penaltyLaps: [], retiredLap: null, finish: 1 }],
+    } })
+    useReplayStore.setState({ status: 'ready', req, data })
+    const { container } = render(<ReplayScreen />)
+    expect(container.querySelector(`[data-mark-lap="${data.real[0]!.lap}"]`)).not.toBeNull()
+  })
+
   it('shows a loading state, and a failed one that can be closed', () => {
     useReplayStore.setState({ status: 'loading', data: null })
     render(<ReplayScreen />)

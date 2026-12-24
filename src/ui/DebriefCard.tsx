@@ -7,7 +7,7 @@ import { replayLaps } from '@engine/replayRun'
 import { KitButton, PRESS, EASE, useReducedMotion, snapIn } from '@ui/kit'
 import { leadOptions, leadRows, outcomeTag, qualityTag, verdictSentence } from './verdictCopy'
 import { WhatIfPanel } from './WhatIfPanel'
-import type { Alternative, CallVerdict, JudgedCall } from '@engine/types'
+import type { Alternative, CallVerdict, DebriefResult, JudgedCall } from '@engine/types'
 
 const TYRE = CALL_TYRE
 const mono = { fontFamily: 'var(--font-body)', fontVariantNumeric: 'tabular-nums' as const }
@@ -35,6 +35,16 @@ export function describeAlternative(a: Alternative): string {
   }
 }
 
+/**
+ * The laps to replay, or null: no lap, or the car was already out when the
+ * branch lap started (both runs would be a parked car). retired.lap is the lap
+ * it failed on, so a failure from the branch lap onwards stays replayable.
+ */
+function playableLaps(call: JudgedCall, alternative: Alternative, retired: DebriefResult['retired']) {
+  const laps = replayLaps(call, alternative)
+  return laps && retired && retired.lap <= laps.branch - 1 ? null : laps
+}
+
 const TAG_FILL = { gain: 'var(--gain)', hot: 'var(--hot)', quiet: 'var(--lilac-dim)' }
 
 function Tag({ fill, children }: { fill: keyof typeof TAG_FILL; children: string }) {
@@ -60,13 +70,15 @@ const ROW = { display: 'grid', gridTemplateColumns: '1fr auto 60px', gap: 8, ali
 const REPLAY_FILL = { background: 'var(--dusk)' }
 
 /** The call that mattered (spec 2.4 §5.3): tags, the sentence, the futures table and its replay. */
-function Lead({ v, finish, field, futures }: { v: CallVerdict; finish: number; field: number; futures: number }) {
+function Lead({ v, finish, field, futures, retired }: {
+  v: CallVerdict; finish: number; field: number; futures: number; retired: DebriefResult['retired']
+}) {
   const [picked, setPicked] = useState(0)
   const reduced = useReducedMotion()
   const uiTap = useUiTap()
   const openReplay = useReplayStore(s => s.open)
   const alternative = leadOptions(v)[picked]?.alternative
-  const laps = alternative ? replayLaps(v.call, alternative) : null
+  const laps = alternative ? playableLaps(v.call, alternative, retired) : null
   return (
     <motion.div {...snapIn(reduced)} role="region" aria-label="The call that mattered">
       <div style={{ ...KICKER, color: 'var(--volt)' }}>THE CALL THAT MATTERED</div>
@@ -107,12 +119,12 @@ function Lead({ v, finish, field, futures }: { v: CallVerdict; finish: number; f
 }
 
 /** One of the other judged calls: its two labels and, where there is a lap, a small replay. */
-function Row({ v, index }: { v: CallVerdict; index: number }) {
+function Row({ v, index, retired }: { v: CallVerdict; index: number; retired: DebriefResult['retired'] }) {
   const reduced = useReducedMotion()
   const openReplay = useReplayStore(s => s.open)
   // The better option, or the best runner-up when the call was good.
   const alternative = v.better?.alternative ?? v.alternatives[0]?.alternative
-  const replayable = v.alternatives.length > 0 && alternative && replayLaps(v.call, alternative)
+  const replayable = v.alternatives.length > 0 && alternative && playableLaps(v.call, alternative, retired)
   return (
     <motion.div
       initial={reduced ? false : { opacity: 0, y: 6 }}
@@ -188,11 +200,11 @@ export function DebriefCard() {
           Retired L{result.retired.lap} · {result.retired.cause === 'tyre' ? 'tyre failure' : result.retired.cause}
         </div>
       )}
-      {lead && <Lead v={lead} finish={result.finish} field={field} futures={result.futures} />}
+      {lead && <Lead v={lead} finish={result.finish} field={field} futures={result.futures} retired={result.retired} />}
       {others.length > 0 && (
         <div style={lead ? { marginTop: 14 } : undefined}>
           <div style={{ ...KICKER, marginBottom: 6 }}>{lead ? 'YOUR OTHER CALLS' : 'YOUR CALLS'}</div>
-          {others.map((v, i) => <Row key={i} v={v} index={i} />)}
+          {others.map((v, i) => <Row key={i} v={v} index={i} retired={result.retired} />)}
         </div>
       )}
       {job && !trying && (
