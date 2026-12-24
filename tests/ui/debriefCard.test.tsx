@@ -5,7 +5,7 @@ import { useDebriefStore } from '@state/debriefStore'
 import { useSettingsStore } from '@state/settingsStore'
 import type { DebriefResult } from '@engine/types'
 
-const o = (p: number[]) => ({ positions: p, meanPosition: p.reduce((a, b) => a + b, 0) / p.length })
+const o = (p: number[]) => ({ positions: p, times: p.map(x => 5400 + x), meanPosition: p.reduce((a, b) => a + b, 0) / p.length })
 const result: DebriefResult = {
   futures: 8,
   finish: 6, retired: null,

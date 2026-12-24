@@ -4,7 +4,7 @@ import { buildRaceConfig } from '@state/buildRaceConfig'
 import type { RaceConfig } from '@engine/types'
 import { WINGS, expectedLapDelta, wingOf, type Wing } from '@engine/setup'
 
-const o = (positions: number[]) => ({ positions, meanPosition: positions.reduce((a, b) => a + b, 0) / positions.length })
+const o = (positions: number[]) => ({ positions, times: positions.map(p => 5400 + p), meanPosition: positions.reduce((a, b) => a + b, 0) / positions.length })
 
 describe('pickBetter', () => {
   const actual = o([6, 6, 6, 6, 6, 6])

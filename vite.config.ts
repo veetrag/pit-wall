@@ -17,6 +17,7 @@ const SIMULATION_SUITES = [
   'tests/engine/strategy.test.ts',
   'tests/engine/difficultyProfile.test.ts',
   'tests/engine/debriefJudge.test.ts',
+  'tests/engine/debriefForecast.test.ts', // judges whole races x futures, like debriefJudge
   'tests/engine/*Bands.test.ts',
   'tests/engine/v2Bands.test.ts', // already matched by the glob; named for plan Task 10
   'tests/engine/mechanicalFailure.test.ts',

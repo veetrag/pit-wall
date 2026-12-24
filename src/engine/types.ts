@@ -663,7 +663,12 @@ export type Alternative =
   | { kind: 'pace-none' }
   | { kind: 'wing'; wing: Wing }
 
-export interface OptionOutcome { meanPosition: number; positions: number[] }
+export interface OptionOutcome {
+  meanPosition: number
+  positions: number[]
+  /** The player's raceTime at the flag per future; null where they retired (2.4 §5.1). */
+  times: (number | null)[]
+}
 
 export interface CallVerdict {
   call: JudgedCall

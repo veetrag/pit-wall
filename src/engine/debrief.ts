@@ -5,6 +5,7 @@ import { initRace, stepSector } from './race'
 import { createRng, type Rng } from './rng'
 import { WINGS, wingOf } from './setup'
 import { applyCall, type PlayerCall } from './playerCalls'
+import { forecastTimeline, weatherFutureSeed } from './forecastWeather'
 
 /** The same finish condition raceStore.step uses. */
 export function isFinished(state: RaceState): boolean {
@@ -66,8 +67,32 @@ function finishPosition(state: RaceState): number {
   return p.retired ? state.cars.length + 1 : p.position
 }
 
-function outcome(positions: number[]): OptionOutcome {
-  return { positions, meanPosition: positions.reduce((a, b) => a + b, 0) / positions.length }
+/** The player's race time at the flag; null when they retired. */
+function finishTime(state: RaceState): number | null {
+  const p = state.cars.find(c => c.isPlayer)!
+  return p.retired ? null : p.raceTime
+}
+
+function outcome(positions: number[], times: (number | null)[]): OptionOutcome {
+  return { positions, times, meanPosition: positions.reduce((a, b) => a + b, 0) / positions.length }
+}
+
+/**
+ * The K weather timelines a call is judged under (spec 2.4 §5.1): rolled from
+ * the forecast the player saw at `decisionStep`, one per future, shared by
+ * every option of the call (common random numbers).
+ */
+function forecastTimelines(
+  config: RaceConfig, seed: number, calls: readonly PlayerCall[], decisionStep: number, branchStep: number,
+): RaceState['weatherTimeline'][] {
+  const stateAtCall = replay(config, seed, calls, decisionStep).state
+  return Array.from({ length: config.tuning.debrief.futures }, (_, k) =>
+    forecastTimeline(stateAtCall, config, createRng(weatherFutureSeed(seed, branchStep, k))))
+}
+
+/** A future's starting state under its own weather timeline. */
+function withWeather(state: RaceState, timeline: RaceState['weatherTimeline']): RaceState {
+  return { ...state, weatherTimeline: timeline, weatherState: timeline[state.lap] ?? state.weatherState }
 }
 
 export function pickBetter(
@@ -89,7 +114,14 @@ export function pickBetter(
 }
 
 /** One branch's comparable option: a config and call list to run from the shared past. */
-interface Option { alternative: Alternative | null; config: RaceConfig; calls: readonly PlayerCall[] }
+export interface CallOption { alternative: Alternative | null; config: RaceConfig; calls: readonly PlayerCall[] }
+
+/**
+ * One judged call and its options. `decisionStep` is the step whose state the
+ * player saw when deciding: 0 for start/wing, the call's step for a logged
+ * call, the step a plan stop happened at (3 * (lap - 1) if never reached).
+ */
+export interface CallGroup { call: JudgedCall; branchLap: number; decisionStep: number; options: CallOption[] }
 
 function withPlan(config: RaceConfig, edit: (plan: NonNullable<RaceConfig['playerStrategyOverride']>) => NonNullable<RaceConfig['playerStrategyOverride']>): RaceConfig {
   const plan = config.playerStrategyOverride
@@ -111,11 +143,9 @@ function withPlayerPlan(state: RaceState, config: RaceConfig): RaceState {
   }
 }
 
-export function judgeCalls(
-  config: RaceConfig, seed: number, calls: readonly PlayerCall[],
-  onProgress?: (done: number, total: number) => void,
-): DebriefResult {
-  const { futures, lapOffsets, minGain, minShare } = config.tuning.debrief
+/** Every (call, options) group the debrief judges, in judging order. */
+export function callGroups(config: RaceConfig, seed: number, calls: readonly PlayerCall[]): CallGroup[] {
+  const { lapOffsets } = config.tuning.debrief
   const minOffset = Math.min(0, ...lapOffsets)
 
   // The race as it happened, recording the lap of every call and every stop.
@@ -124,7 +154,7 @@ export function judgeCalls(
   const lastLap = actualRun.state.totalLaps - 1
 
   // Laps at which the plan's stops happened.
-  const planStops: { index: number; lap: number; compound: Compound }[] = []
+  const planStops: { index: number; lap: number; compound: Compound; step: number }[] = []
   const callLaps = new Map<number, number>()       // step -> state.lap at that step
   {
     const rng = createRng(seed)
@@ -149,7 +179,7 @@ export function judgeCalls(
       if (now.pitsDone > pitsBefore) {
         const plan = config.playerStrategyOverride
         const planned = plan?.plannedStops[pitsBefore]
-        if (planned) planStops.push({ index: pitsBefore, lap: planned.lap, compound: planned.compound })
+        if (planned) planStops.push({ index: pitsBefore, lap: planned.lap, compound: planned.compound, step })
       }
     }
     // A stop too late to reach is exactly the mistake to catch.
@@ -164,13 +194,13 @@ export function judgeCalls(
     if (plan && !crashed) {
       for (let j = pitsBefore; j < plan.plannedStops.length; j++) {
         const s = plan.plannedStops[j]!
-        if (s.lap <= lastLap) planStops.push({ index: j, lap: s.lap, compound: s.compound })
+        if (s.lap <= lastLap) planStops.push({ index: j, lap: s.lap, compound: s.compound, step: 3 * (s.lap - 1) })
       }
     }
   }
 
   // Every (call, options) group to evaluate.
-  const groups: { call: JudgedCall; branchLap: number; options: Option[] }[] = []
+  const groups: CallGroup[] = []
   // Alternatives are offered from the STARTING allocation. A compound used
   // up by the time of the call is still offered; applyPlayerPit /
   // resolveAllocatedCompound then fall back to the nearest available set in
@@ -185,6 +215,7 @@ export function judgeCalls(
     groups.push({
       call: { kind: 'start', compound: plan.startCompound },
       branchLap: 0,
+      decisionStep: 0,
       options: [
         { alternative: null, config, calls },
         ...legal(plan.startCompound).map(c => ({
@@ -204,6 +235,7 @@ export function judgeCalls(
     groups.push({
       call: { kind: 'wing', wing: mine },
       branchLap: 0,
+      decisionStep: 0,
       options: [
         { alternative: null, config, calls },
         ...WINGS.filter(w => w !== mine).map(w => ({
@@ -229,6 +261,7 @@ export function judgeCalls(
     groups.push({
       call: { kind: 'plan', lap: ps.lap, compound: ps.compound },
       branchLap: ps.lap + minOffset,
+      decisionStep: ps.step,
       options: [{ alternative: null, config, calls }, ...timing, ...tyre],
     })
   }
@@ -252,7 +285,7 @@ export function judgeCalls(
         config,
         calls: [...others, moved(d)],
       }))
-    const extra: Option[] = call.kind === 'pit'
+    const extra: CallOption[] = call.kind === 'pit'
       ? legal(call.compound).map(c => ({
           alternative: { kind: 'pit', lap: lap + 1, compound: c } as Alternative,
           config,
@@ -264,9 +297,22 @@ export function judgeCalls(
         ? { kind: 'pit', lap: lap + 1, compound: call.compound }
         : { kind: 'pace', lap: lap + 1, mode: call.mode },
       branchLap: lap + minOffset,
+      decisionStep: call.step,
       options: [{ alternative: null, config, calls }, ...timing, ...extra],
     })
   })
+
+  return groups
+}
+
+export function judgeCalls(
+  config: RaceConfig, seed: number, calls: readonly PlayerCall[],
+  onProgress?: (done: number, total: number) => void,
+): DebriefResult {
+  const { futures, minGain, minShare } = config.tuning.debrief
+  const actualRun = replay(config, seed, calls)
+  const player = actualRun.state.cars.find(c => c.isPlayer)!
+  const groups = callGroups(config, seed, calls)
 
   const total = groups.reduce((n, g) => n + g.options.length * futures, 0)
   let done = 0
@@ -279,18 +325,22 @@ export function judgeCalls(
     // Identical for every option and future in the group; engine states are
     // immutable in practice so it is shared. Each future keeps its own rng.
     const shared = isStart ? null : replay(config, seed, calls, branchStep)
+    // Each future's weather comes from the forecast the player saw (2.4 §5.1).
+    const timelines = forecastTimelines(config, seed, calls, g.decisionStep, branchStep)
     const outcomes = g.options.map(opt => {
       const positions: number[] = []
+      const times: (number | null)[] = []
       for (let k = 0; k < futures; k++) {
         const past = isStart
-          ? { state: initRace(opt.config), step: 0 }
-          : { state: withPlayerPlan(shared!.state, opt.config), step: shared!.step }
+          ? { state: withWeather(initRace(opt.config), timelines[k]!), step: 0 }
+          : { state: withWeather(withPlayerPlan(shared!.state, opt.config), timelines[k]!), step: shared!.step }
         const end = simulate(opt.config, past, createRng(futureSeed(seed, branchStep, k)), opt.calls)
         positions.push(finishPosition(end.state))
+        times.push(finishTime(end.state))
         done++
         onProgress?.(done, total)
       }
-      return outcome(positions)
+      return outcome(positions, times)
     })
     const [actual, ...alts] = outcomes
     verdicts.push({
@@ -391,7 +441,7 @@ const clampTo = (v: number, [lo, hi]: [number, number]) => Math.min(hi, Math.max
  */
 export function whatIfInputs(
   config: RaceConfig, seed: number, calls: readonly PlayerCall[], edit: WhatIfEdit,
-): { config: RaceConfig; calls: readonly PlayerCall[]; branchStep: number } {
+): { config: RaceConfig; calls: readonly PlayerCall[]; branchStep: number; changeStep: number } {
   const { whatIfMaxShift } = config.tuning.debrief
   const totalLaps = initRace(config).totalLaps
   const stops = playerStops(config, seed, calls)
@@ -425,7 +475,7 @@ export function whatIfInputs(
     }
   }
 
-  return { config: edConfig, calls: edCalls, branchStep: Math.max(0, changeStep - 6) }
+  return { config: edConfig, calls: edCalls, branchStep: Math.max(0, changeStep - 6), changeStep }
 }
 
 /**
@@ -436,14 +486,16 @@ export function whatIfInputs(
  */
 export function whatIf(config: RaceConfig, seed: number, calls: readonly PlayerCall[], edit: WhatIfEdit): WhatIfResult {
   const { futures } = config.tuning.debrief
-  const { config: edConfig, calls: edCalls, branchStep } = whatIfInputs(config, seed, calls, edit)
+  const { config: edConfig, calls: edCalls, branchStep, changeStep } = whatIfInputs(config, seed, calls, edit)
   const shared = replay(config, seed, calls, branchStep)
   const sets = shared.state.cars.find(c => c.isPlayer)!.tyreAllocation[edit.compound] ?? 0
   if (sets <= 0) throw new RangeError(`whatIf: no ${edit.compound} sets left at the branch`)
+  // The same forecast futures as the verdicts, from the edited stop's earliest step (2.4 §5.1).
+  const timelines = forecastTimelines(config, seed, calls, changeStep, branchStep)
   const run = (cfg: RaceConfig, cl: readonly PlayerCall[]) => {
     const out: number[] = []
     for (let k = 0; k < futures; k++) {
-      const end = simulate(cfg, { state: withPlayerPlan(shared.state, cfg), step: shared.step },
+      const end = simulate(cfg, { state: withWeather(withPlayerPlan(shared.state, cfg), timelines[k]!), step: shared.step },
         createRng(futureSeed(seed, branchStep, k)), cl)
       out.push(finishPosition(end.state))
     }
