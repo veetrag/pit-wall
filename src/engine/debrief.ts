@@ -137,7 +137,7 @@ function withPlan(config: RaceConfig, edit: (plan: NonNullable<RaceConfig['playe
  * on the ACTUAL config carries the actual plan, so an option that edits the
  * plan must also write its stops onto the car, or the edit is never executed.
  */
-function withPlayerPlan(state: RaceState, config: RaceConfig): RaceState {
+export function withPlayerPlan(state: RaceState, config: RaceConfig): RaceState {
   const plan = config.playerStrategyOverride
   if (!plan) return state
   return {

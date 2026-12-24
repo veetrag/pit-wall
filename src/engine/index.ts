@@ -38,6 +38,8 @@ export { applyPlayerPit, applyPlayerPace, applyRestartTyre, applyPlanHold, apply
 export type { PlayerCall } from './playerCalls'
 export { isFinished, simulate, replay, judgeCalls, pickBetter, futureSeed, playerStops, whatIfLapRange, addStopLapRange, whatIf, whatIfInputs } from './debrief'
 export type { PlayerStop, WhatIfEdit, WhatIfResult } from './debrief'
+export { buildReplay, replayLaps } from './replayRun'
+export type { ReplayRequest, ReplayData } from './replayRun'
 export type { JudgedCall, Alternative, OptionOutcome, CallVerdict, DebriefResult, DecisionQuality, LuckOutcome, VerdictCause } from './types'
 export { typicalFinish, classifyOutcome, findCause, optionSwing, pickLead } from './verdicts'
 export type { CauseInput } from './verdicts'

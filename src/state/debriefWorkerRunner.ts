@@ -31,4 +31,15 @@ export const workerRunner: DebriefRunner = {
     w.postMessage({ type: 'whatIf', job, edit } satisfies DebriefMessage)
     return { cancel: () => w.terminate() }
   },
+  replay(job, req, on) {
+    const w = new Worker(new URL('../workers/debrief.worker.ts', import.meta.url), { type: 'module' })
+    w.onmessage = (e: MessageEvent<{ type: string; data?: unknown; reason?: string }>) => {
+      if (e.data.type === 'replay-done') on.done(e.data.data as Parameters<typeof on.done>[0])
+      else if (e.data.type === 'failed') on.failed(e.data.reason ?? 'failed')
+      w.terminate()
+    }
+    w.onerror = (e) => { on.failed(e.message); w.terminate() }
+    w.postMessage({ type: 'replay', job, req } satisfies DebriefMessage)
+    return { cancel: () => w.terminate() }
+  },
 }

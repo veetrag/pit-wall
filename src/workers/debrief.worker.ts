@@ -1,5 +1,6 @@
 import { judgeCalls, whatIf } from '@engine/debrief'
 import { lapHistory } from '@engine/raceHistory'
+import { buildReplay } from '@engine/replayRun'
 import type { DebriefMessage } from '@state/debriefRunner'
 
 self.onmessage = (e: MessageEvent<DebriefMessage>) => {
@@ -7,6 +8,11 @@ self.onmessage = (e: MessageEvent<DebriefMessage>) => {
   const msg = e.data
   if (msg.type === 'whatIf') {
     try { post({ type: 'whatIf-done', result: whatIf(msg.job.config, msg.job.seed, msg.job.calls, msg.edit) }) }
+    catch (err) { post({ type: 'failed', reason: String(err) }) }
+    return
+  }
+  if (msg.type === 'replay') {
+    try { post({ type: 'replay-done', data: buildReplay(msg.job.config, msg.job.seed, msg.job.calls, msg.req) }) }
     catch (err) { post({ type: 'failed', reason: String(err) }) }
     return
   }
