@@ -238,6 +238,14 @@ and the podium pays for it turns a perceived bug into the stated premise.
 
 ---
 
+## What's new — 2.4
+
+What if you'd boxed a lap earlier? After each race the debrief now leads with the call that mattered most, and judges it on the forecast you had, separately from luck. Watch a replay of your race against the same race with the other call, then take control from that lap and try it yourself. On Pro, the pit panel no longer shows the recovery estimate.
+
+352 / 500 characters.
+
+---
+
 ## What's new — 2.3
 
 A cleaner race, and a new icon. Backing out of race setup mid-season no longer ends your season. While you're in the pit lane the timing tower now shows the real order, with no more "+-" gaps. Badge pop-ups combine into one and clear after a few seconds. Race headlines and radio calls now match what actually happened, and win goals read WIN THE RACE. Settings shows that cloud save is on and links to the privacy policy.
