@@ -11,7 +11,8 @@ export interface ReplayRequest { call: JudgedCall; alternative: Alternative }
  * The REPLAY screen's data (spec 2.4 §5.4). `real[i]` / `ghost[i]` are the
  * states at step `startStep + i`: index 0 is the state at the start of the
  * start lap, then one state after each step to the flag. The two lists are
- * the same states up to `3 * (branchLap - 1)`.
+ * the same states up to `3 * (branchLap - 1)`. Frames carry an empty
+ * `sectorResults`: the replay never reads it and it is most of a state's size.
  */
 export interface ReplayData {
   startStep: number
@@ -57,6 +58,8 @@ function findOption(config: RaceConfig, seed: number, calls: readonly PlayerCall
   }
   return null
 }
+
+const toFrame = (s: Readonly<RaceState>): RaceState => ({ ...s, sectorResults: [] })
 
 const playerOf = (s: Readonly<RaceState>) => s.cars.find(c => c.isPlayer)!
 
@@ -105,9 +108,9 @@ export function buildReplay(config: RaceConfig, seed: number, calls: readonly Pl
   // The real race: lap-end positions from the grid, frames from startStep.
   const realLaps = lapRecorder([playerOf(initRace(config)).position], false)
   const pre = replay(config, seed, calls, startStep, s => realLaps.observe(s))
-  const real: RaceState[] = [pre.state]
+  const real: RaceState[] = [toFrame(pre.state)]
   const realEnd = simulate(config, { state: pre.state, step: pre.step }, pre.rng, calls, Number.POSITIVE_INFINITY, s => {
-    real.push(s)
+    real.push(toFrame(s))
     realLaps.observe(s)
   })
 
@@ -126,7 +129,7 @@ export function buildReplay(config: RaceConfig, seed: number, calls: readonly Pl
   const sharedLaps = realLaps.positions.slice(0, laps.branch)
   const ghostLaps = lapRecorder(sharedLaps, playerOf(atBranch.state).retired)
   const tail: RaceState[] = []
-  run(chosen, s => { tail.push(s); ghostLaps.observe(s) })
+  run(chosen, s => { tail.push(toFrame(s)); ghostLaps.observe(s) })
   const ghost = [...real.slice(0, branchStep - startStep + 1), ...tail]
 
   return {

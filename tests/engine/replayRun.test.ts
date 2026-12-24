@@ -12,6 +12,8 @@ import { inProcessRunner } from '@state/debriefRunner'
 
 const me = (s: RaceState) => s.cars.find(c => c.isPlayer)!
 const finishOf = (s: RaceState) => (me(s).retired ? s.cars.length + 1 : me(s).position)
+/** A replay frame is the race state without its sector log. */
+const frame = (s: RaceState): RaceState => ({ ...s, sectorResults: [] })
 
 // The plan-race fixture of debriefJudge.test.ts: plan stop L24, a push on L31.
 const PLAN = { startCompound: 'M' as const, plannedStops: [{ lap: 24, compound: 'H' as const }] }
@@ -145,7 +147,7 @@ describe('buildReplay (spec 2.4 §5.4)', () => {
   it.each(CASES.map(c => [c.name, c] as const))('real frames equal the real race: %s', (_, c) => {
     const d = build(c)
     const real = replay(c.config, c.config.seed, c.calls)
-    expect(d.real[d.real.length - 1]).toEqual(real.state)
+    expect(d.real[d.real.length - 1]).toEqual(frame(real.state))
     expect(d.real).toHaveLength(real.step - d.startStep + 1)
     expect(d.realFinish).toBe(finishOf(real.state))
     expect(isFinished(d.ghost[d.ghost.length - 1]!)).toBe(true)
@@ -170,7 +172,12 @@ describe('buildReplay (spec 2.4 §5.4)', () => {
     expect(d.ghostFinish).toBe(median)
     // The kept frames are the run that finished there (lowest index on a tie, so run 0 when it ties).
     const chosen = finishes.indexOf(median)
-    expect(d.ghost[d.ghost.length - 1]).toEqual(ends[chosen])
+    expect(d.ghost[d.ghost.length - 1]).toEqual(frame(ends[chosen]!))
+  })
+
+  it.each(CASES.map(c => [c.name, c] as const))('frames carry no sector log: %s', (_, c) => {
+    const d = build(c)
+    expect([...d.real, ...d.ghost].filter(f => f.sectorResults.length > 0)).toHaveLength(0)
   })
 
   it('the ghost runs the alternative, not the real race', () => {
@@ -211,7 +218,7 @@ describe('buildReplay (spec 2.4 §5.4)', () => {
     expect(d.startStep).toBeLessThanOrEqual(flagStep)
     expect(flagStep).toBeLessThanOrEqual(3 * (d.branchLap - 1))
     expectIdenticalToBranch(d)
-    expect(d.real[d.real.length - 1]).toEqual(real)
+    expect(d.real[d.real.length - 1]).toEqual(frame(real))
     expect(isFinished(d.ghost[d.ghost.length - 1]!)).toBe(true)
   }, 120_000)
 
