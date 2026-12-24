@@ -1,10 +1,20 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { judgeCalls, callGroups, whatIf, pickBetter, simulate, replay, futureSeed } from '@engine/debrief'
 import { initRace } from '@engine/race'
 import { createRng } from '@engine/rng'
 import { buildRaceConfig } from '@state/buildRaceConfig'
-import type { RaceConfig, RaceState, CallVerdict, OptionOutcome } from '@engine/types'
+import type { RaceConfig, RaceState, CallVerdict, OptionOutcome, WeatherState } from '@engine/types'
 import type { PlayerCall } from '@engine/playerCalls'
+
+// The weather generator never jumps DRY -> WET in one lap, so a real timeline
+// that differs only on one lap without changing the forecast cannot be found
+// by searching seeds. This hook substitutes a constructed real timeline; it is
+// null (pass-through) for every test but the one that sets it.
+const realWeather = vi.hoisted(() => ({ timeline: null as WeatherState[] | null }))
+vi.mock('@engine/weather', async importOriginal => {
+  const m = await importOriginal<typeof import('@engine/weather')>()
+  return { ...m, openingTimeline: (o: Parameters<typeof m.openingTimeline>[0]) => realWeather.timeline?.slice() ?? m.openingTimeline(o) }
+})
 
 // The plan-race fixture of debriefJudge.test.ts ('judges the start, the plan stop and each logged call').
 const PLAN = { startCompound: 'M' as const, plannedStops: [{ lap: 24, compound: 'H' as const }] }
@@ -69,7 +79,8 @@ describe('callGroups (spec 2.4 §5.1)', () => {
     const by = (kind: string) => groups.find(g => g.call.kind === kind)!
     expect(by('start').decisionStep).toBe(0)
     expect(by('pace').decisionStep).toBe(90)
-    expect(by('plan').decisionStep).toBe(3 * 24)
+    // The state before the step that ran the stop: lap 23 (index), the forecast the player last saw.
+    expect(by('plan').decisionStep).toBe(3 * 24 - 1)
   })
 })
 
@@ -116,6 +127,29 @@ describe('forecast futures (spec 2.4 §5.1)', () => {
     const { a, b } = pair
     const edit = { kind: 'stop', stop: 0, lap: 6, compound: 'H' } as const
     expect(whatIf(a, a.seed, [], edit)).toEqual(whatIf(b, b.seed, [], edit))
+  })
+
+  it("a plan stop's out-lap weather reaches the futures only through the forecast", () => {
+    // Real lap L (the stop's out-lap) is DAMP in one race and WET in the other.
+    // From lap L-1 both read the same forecast (rain, 1 lap ahead), so the
+    // plan verdict must not change.
+    const L = 24
+    const laps = initRace(fixture()).totalLaps
+    const timeline = (atL: WeatherState): WeatherState[] =>
+      Array.from({ length: laps }, (_, i) => (i < L ? 'DRY' : i === L ? atL : i <= L + 5 ? 'DAMP' : 'DRY'))
+    const planVerdict = (atL: WeatherState) => {
+      realWeather.timeline = timeline(atL)
+      try {
+        const cfg = fixture()
+        expect(initRace(cfg).weatherTimeline[L]).toBe(atL)
+        const g = callGroups(cfg, 4243, []).find(x => x.call.kind === 'plan')!
+        expect(g.decisionStep).toBe(3 * L - 1)
+        return strip(judgeCalls(cfg, 4243, []).verdicts.find(v => v.call.kind === 'plan')!)
+      } finally {
+        realWeather.timeline = null
+      }
+    }
+    expect(planVerdict('WET')).toEqual(planVerdict('DAMP'))
   })
 
   it('records times, null for a DNF', () => {

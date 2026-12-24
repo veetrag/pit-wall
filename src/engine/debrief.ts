@@ -119,7 +119,9 @@ export interface CallOption { alternative: Alternative | null; config: RaceConfi
 /**
  * One judged call and its options. `decisionStep` is the step whose state the
  * player saw when deciding: 0 for start/wing, the call's step for a logged
- * call, the step a plan stop happened at (3 * (lap - 1) if never reached).
+ * call, and for a plan stop the step before the one that ran it (the last
+ * state before the out-lap; 3 * (lap - 1) if never reached), so no real lap
+ * after the decision leaks into the futures except through the forecast.
  */
 export interface CallGroup { call: JudgedCall; branchLap: number; decisionStep: number; options: CallOption[] }
 
@@ -154,7 +156,7 @@ export function callGroups(config: RaceConfig, seed: number, calls: readonly Pla
   const lastLap = actualRun.state.totalLaps - 1
 
   // Laps at which the plan's stops happened.
-  const planStops: { index: number; lap: number; compound: Compound; step: number }[] = []
+  const planStops: { index: number; lap: number; compound: Compound; decisionStep: number }[] = []
   const callLaps = new Map<number, number>()       // step -> state.lap at that step
   {
     const rng = createRng(seed)
@@ -179,7 +181,8 @@ export function callGroups(config: RaceConfig, seed: number, calls: readonly Pla
       if (now.pitsDone > pitsBefore) {
         const plan = config.playerStrategyOverride
         const planned = plan?.plannedStops[pitsBefore]
-        if (planned) planStops.push({ index: pitsBefore, lap: planned.lap, compound: planned.compound, step })
+        // step - 1: the state before the step that ran the stop (2.4 §5.1).
+        if (planned) planStops.push({ index: pitsBefore, lap: planned.lap, compound: planned.compound, decisionStep: step - 1 })
       }
     }
     // A stop too late to reach is exactly the mistake to catch.
@@ -194,7 +197,7 @@ export function callGroups(config: RaceConfig, seed: number, calls: readonly Pla
     if (plan && !crashed) {
       for (let j = pitsBefore; j < plan.plannedStops.length; j++) {
         const s = plan.plannedStops[j]!
-        if (s.lap <= lastLap) planStops.push({ index: j, lap: s.lap, compound: s.compound, step: 3 * (s.lap - 1) })
+        if (s.lap <= lastLap) planStops.push({ index: j, lap: s.lap, compound: s.compound, decisionStep: 3 * (s.lap - 1) })
       }
     }
   }
@@ -261,7 +264,7 @@ export function callGroups(config: RaceConfig, seed: number, calls: readonly Pla
     groups.push({
       call: { kind: 'plan', lap: ps.lap, compound: ps.compound },
       branchLap: ps.lap + minOffset,
-      decisionStep: ps.step,
+      decisionStep: ps.decisionStep,
       options: [{ alternative: null, config, calls }, ...timing, ...tyre],
     })
   }
@@ -441,7 +444,7 @@ const clampTo = (v: number, [lo, hi]: [number, number]) => Math.min(hi, Math.max
  */
 export function whatIfInputs(
   config: RaceConfig, seed: number, calls: readonly PlayerCall[], edit: WhatIfEdit,
-): { config: RaceConfig; calls: readonly PlayerCall[]; branchStep: number; changeStep: number } {
+): { config: RaceConfig; calls: readonly PlayerCall[]; branchStep: number; changeStep: number; forecastStep: number } {
   const { whatIfMaxShift } = config.tuning.debrief
   const totalLaps = initRace(config).totalLaps
   const stops = playerStops(config, seed, calls)
@@ -449,12 +452,17 @@ export function whatIfInputs(
   let edConfig = config
   let edCalls: readonly PlayerCall[] = calls
   let changeStep: number
+  // The state whose forecast the futures roll from: the last one before the
+  // earliest stop (2.4 §5.1). Equal to changeStep except for plan stops, whose
+  // step (playerStops' convention) is the one after the stop ran.
+  let forecastStep: number
   if (edit.kind === 'add') {
     if (stops.length > 0) throw new RangeError('whatIf: "add" is only for a race without a stop')
     const lap = clampTo(edit.lap, addStopLapRange(totalLaps))
     const newStep = 3 * (lap - 1)
     edCalls = [...calls, { step: newStep, kind: 'pit', compound: edit.compound }]
     changeStep = newStep
+    forecastStep = newStep
   } else {
     const s = stops[edit.stop]
     if (!s) throw new RangeError(`whatIf: no stop ${edit.stop}`)
@@ -465,6 +473,7 @@ export function whatIfInputs(
         ...p, plannedStops: p.plannedStops.map((x, j) => (j === idx ? { lap, compound: edit.compound } : x)),
       }))
       changeStep = Math.min(s.step, 3 * lap)
+      forecastStep = Math.min(s.step - 1, 3 * lap - 1)
     } else {
       const idx = s.source.index
       const call = calls[idx]
@@ -472,10 +481,11 @@ export function whatIfInputs(
       const moved: PlayerCall = { step: call.step + 3 * (lap - s.lap), kind: 'pit', compound: edit.compound }
       edCalls = calls.map((c, j) => (j === idx ? moved : c))
       changeStep = Math.min(call.step, moved.step)
+      forecastStep = changeStep
     }
   }
 
-  return { config: edConfig, calls: edCalls, branchStep: Math.max(0, changeStep - 6), changeStep }
+  return { config: edConfig, calls: edCalls, branchStep: Math.max(0, changeStep - 6), changeStep, forecastStep }
 }
 
 /**
@@ -486,12 +496,12 @@ export function whatIfInputs(
  */
 export function whatIf(config: RaceConfig, seed: number, calls: readonly PlayerCall[], edit: WhatIfEdit): WhatIfResult {
   const { futures } = config.tuning.debrief
-  const { config: edConfig, calls: edCalls, branchStep, changeStep } = whatIfInputs(config, seed, calls, edit)
+  const { config: edConfig, calls: edCalls, branchStep, forecastStep } = whatIfInputs(config, seed, calls, edit)
   const shared = replay(config, seed, calls, branchStep)
   const sets = shared.state.cars.find(c => c.isPlayer)!.tyreAllocation[edit.compound] ?? 0
   if (sets <= 0) throw new RangeError(`whatIf: no ${edit.compound} sets left at the branch`)
-  // The same forecast futures as the verdicts, from the edited stop's earliest step (2.4 §5.1).
-  const timelines = forecastTimelines(config, seed, calls, changeStep, branchStep)
+  // The same forecast futures as the verdicts, from the edited stop's earliest decision (2.4 §5.1).
+  const timelines = forecastTimelines(config, seed, calls, forecastStep, branchStep)
   const run = (cfg: RaceConfig, cl: readonly PlayerCall[]) => {
     const out: number[] = []
     for (let k = 0; k < futures; k++) {
