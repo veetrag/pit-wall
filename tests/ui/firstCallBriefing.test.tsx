@@ -136,6 +136,29 @@ describe('the call', () => {
   })
 })
 
+describe('the tyre gauge on the card', () => {
+  const handover = () => act(() => useRaceStore.getState().startScenarioRace(loadGameData().firstCall))
+  const gauge = () => within(screen.getByRole('dialog')).getByRole('meter', { name: 'Tyre wear' })
+
+  it("is the HUD's own gauge, between the situation and the two calls", () => {
+    render(<><RaceHUD watchOnly /><FirstCallBriefing /></>)
+    handover()
+    const hud = within(screen.getByTestId('race-hud-body')).getByRole('meter', { name: 'Tyre wear', hidden: true })
+    expect(gauge().parentElement!.outerHTML).toBe(hud.parentElement!.outerHTML)
+    const after = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(after(document.getElementById('first-call-situation')!, gauge())).toBe(true)
+    expect(after(gauge(), stay())).toBe(true)
+  })
+
+  it('follows the tyre: wear, laps and the cliff', () => {
+    handover()
+    render(<FirstCallBriefing />)
+    const age = useRaceStore.getState().raceState!.cars.find(c => c.isPlayer)!.tyreAge
+    expect(screen.getByRole('dialog').textContent).toMatch(new RegExp(`% worn · ${age} laps.*(CLIFF ~\\d+L|PAST CLIFF)`))
+    expect(within(screen.getByRole('dialog')).getByRole('meter', { name: 'Tyre temperature' })).toBeTruthy()
+  })
+})
+
 describe('the watch-only HUD', () => {
   const handover = () => act(() => useRaceStore.getState().startScenarioRace(loadGameData().firstCall))
   // Past the briefing: behind it the HUD is aria-hidden and role queries see nothing.

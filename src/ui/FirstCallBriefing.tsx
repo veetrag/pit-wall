@@ -7,6 +7,7 @@ import { buildScenarioConfig } from '@state/buildRaceConfig'
 import { firstCallBriefing, FIRST_CALL_BOX_COMPOUND, type FirstCallChoice } from '@engine/firstCall'
 import { loadGameData } from '@data/validators'
 import { useUiTap } from '@hooks/useUiTap'
+import { PlayerTyreMeter } from './TelemetryZone'
 import { KitButton, TYRE_NAME, PRESS, snapIn, useReducedMotion } from '@ui/kit'
 
 function readBriefing() {
@@ -110,7 +111,14 @@ export function FirstCallBriefing() {
           <p>{`Your ${tyres(b.compound)} are ${b.tyreAge} laps old.`}</p>
           <p>{`${b.surname}, on fresh ${tyres(b.rivalCompound)}, is ${b.gapSec.toFixed(1)} s back and gaining ${b.closingPerLap.toFixed(1)} s a lap.`}</p>
         </motion.div>
-        <motion.div {...snapIn(reduced, 4)} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 18 }}>
+        {/* The dilemma, seen: the card covers the HUD's gauge. Read-only, and the same one, so it favours neither call. */}
+        <motion.div {...snapIn(reduced, 4)} style={{
+          marginTop: 12, padding: '8px 10px', borderRadius: 8, background: 'var(--night)',
+          color: 'var(--white)', fontVariantNumeric: 'tabular-nums',
+        }}>
+          <PlayerTyreMeter />
+        </motion.div>
+        <motion.div {...snapIn(reduced, 5)} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
           <KitButton variant="primary" size="lg" disabled={called} onClick={call('stay')} style={CHOICE_STYLE}>
             STAY OUT
           </KitButton>
