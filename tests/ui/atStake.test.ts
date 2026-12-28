@@ -13,6 +13,10 @@ describe('atStake', () => {
   it('names the car behind when leading', () => {
     expect(atStake(s(['me', 50], ['a', 38]), 'me', 3, surname).line1).toBe('LEADING · 12 pts clear of Rossi')
   })
+  it('says "1 pt", not "1 pts", for a gap of one', () => {
+    expect(atStake(s(['me', 40], ['a', 41]), 'me', 5, surname).line1).toBe('P2 · 1 pt behind Rossi (P1)')
+    expect(atStake(s(['me', 41], ['a', 40]), 'me', 5, surname).line1).toBe('LEADING · 1 pt clear of Rossi')
+  })
   it('says level at the top, and level with the car ahead anywhere', () => {
     expect(atStake(s(['me', 50], ['a', 50]), 'me', 3, surname).line1).toBe('LEVEL WITH Rossi')
     expect(atStake(s(['a', 50], ['me', 50]), 'me', 3, surname).line1).toBe('LEVEL WITH Rossi')
