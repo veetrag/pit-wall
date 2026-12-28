@@ -35,6 +35,14 @@ describe('replayStore.openPrepared', () => {
     expect(replayTrackSource().getState().ghost?.label).toBe(labels.ghost)
   })
 
+  it('shows no ghost through the two-lap lead-in; it parts after the handover (R13)', () => {
+    store().openPrepared(data, labels, config)
+    store().seek(6)
+    expect(replayTrackSource().getState().ghost).toBeNull()
+    store().seek(7)
+    expect(replayTrackSource().getState().ghost?.label).toBe(labels.ghost)
+  })
+
   it('close() drops the labels and the config, and stops the pending play', () => {
     store().openPrepared(data, labels, config)
     store().close()
