@@ -32,6 +32,7 @@ import { RedFlagCard } from './RedFlagCard'
 import { ScOutlook } from './ScOutlook'
 import { Component, type ReactNode } from 'react'
 import { useUiTap } from '@hooks/useUiTap'
+import { useShortViewport } from '@hooks/useShortViewport'
 import { useReducedMotion, PRESS, ScreenFrame, HOLD_EXIT, snapIn } from '@ui/kit'
 
 class CanvasBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
@@ -336,6 +337,10 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
   useTutorialMarks()
   useNewTutorialMarks()
   const live = phase === 'racing' || phase === 'starting' || phase === 'red_flag'
+  // On a short phone the duel strip and a radio banner cut the player's tower
+  // row in half; the ticker is the line the watcher can do without.
+  const short = useShortViewport()
+  const ticker = live && !(watchOnly && short)
 
   return (
     <ScreenFrame label="Race">
@@ -373,7 +378,7 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
             {live && <HudAlert watchOnly={watchOnly} />}
 
             {/* Neutral broadcast ticker — factual events, any car */}
-            {live && <CommentaryTicker />}
+            {ticker && <CommentaryTicker />}
 
             {/* Safety car — spec section 6 surface 1, above the tower because
                 its consequence (the field bunching) is read in the tower. */}

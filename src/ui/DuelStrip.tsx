@@ -84,31 +84,34 @@ function Strip({ call, surname, gap, out, lapsToGo }: {
         />
       )}
       <div style={{ position: 'relative', minWidth: 0 }}>
-        <div style={{ ...BIG, fontSize: 18, whiteSpace: 'nowrap' }}>{`THE CALL · ${call}`}</div>
+        <div style={{ ...BIG, fontSize: 17, whiteSpace: 'nowrap' }}>{`THE CALL · ${call}`}</div>
         <div style={{ ...SMALL, marginTop: 3, color: battle ? 'var(--white)' : 'var(--lilac-dim)' }}>
           {lapsToGo > 0 ? `${lapsToGo} ${lapsToGo === 1 ? 'LAP' : 'LAPS'} TO GO` : 'RACE OVER'}
         </div>
       </div>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'baseline', gap: 5, whiteSpace: 'nowrap', color: 'var(--lilac)', fontWeight: 800, fontSize: 13 }}>
+      {/* Name over gap: side by side, a chip on a 360 px phone ran into the call. */}
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
         {flash && (
           <motion.span
             key={flash} data-duel-flash={flash} aria-hidden="true" className="slant-sm"
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: flash === 'gain' ? 8 : -8 }}
             animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: EASE }}
-            style={{ alignSelf: 'center', padding: '4px 8px', color: 'var(--ink)', background: flash === 'gain' ? 'var(--gain)' : 'var(--hot)' }}
+            style={{ padding: '4px 8px', fontSize: 13, color: 'var(--ink)', background: flash === 'gain' ? 'var(--gain)' : 'var(--hot)' }}
           >
             {flash === 'gain' ? '▲' : '▼'}
           </motion.span>
         )}
-        {out ?? (
-          <>
-            <span>{surname.toUpperCase()}</span>{' '}
-            {/* Fixed width: the display face has no tabular figures. */}
-            <span style={{ ...BIG, fontSize: 28, display: 'inline-block', minWidth: '2.6em', textAlign: 'right' }}>
-              {`${Math.abs(rolled).toFixed(1)} s`}
-            </span>{' '}
-            <span>{ahead ? 'behind' : 'ahead'}</span>
-          </>
+        {out ? <span style={{ ...BIG, fontSize: 20 }}>{out}</span> : (
+          <div style={{ textAlign: 'right', color: 'var(--lilac)', fontWeight: 800, fontSize: 13 }}>
+            <div style={{ ...SMALL, color: 'var(--lilac)' }}>{surname.toUpperCase()}</div>{' '}
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'flex-end', gap: 5 }}>
+              {/* Fixed width: the display face has no tabular figures. */}
+              <span style={{ ...BIG, fontSize: 28, display: 'inline-block', minWidth: '2.6em', textAlign: 'right' }}>
+                {`${Math.abs(rolled).toFixed(1)} s`}
+              </span>{' '}
+              <span>{ahead ? 'behind' : 'ahead'}</span>
+            </div>
+          </div>
         )}
       </div>
       <span role="status" style={VISUALLY_HIDDEN}>{said}</span>

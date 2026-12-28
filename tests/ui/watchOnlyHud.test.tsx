@@ -1,5 +1,5 @@
-// The First Call's flag moment on the watch-only HUD (2.5 polish P5).
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+// The watch-only HUD (First Call): room on short phones, and the flag moment (2.5 polish P1, P5).
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { RaceHUD } from '@ui/RaceHUD'
 import { useRaceStore } from '@state/raceStore'
@@ -58,5 +58,25 @@ describe('chequered moment', () => {
     render(<RaceHUD />)
     expect(screen.getByText('RACE FINISHED')).toBeTruthy()
     expect(screen.queryByTestId('chequered-banner')).toBeNull()
+  })
+})
+
+describe('short phones', () => {
+  const short = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches, addEventListener() {}, removeEventListener() {} }))
+  const ticker = () => screen.queryByText(`Lap ${BASE.lap + 1} of ${BASE.totalLaps}`)
+  beforeEach(() => useRaceStore.setState({ phase: 'racing', config, raceState: BASE, hudAlerts: [] }))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('watch-only drops the ticker, so your tower row stays whole under the strip and a banner', () => {
+    short(true)
+    render(<RaceHUD watchOnly />)
+    expect(screen.getByRole('group', { name: 'Your call' })).toBeTruthy()
+    expect(ticker()).toBeNull()
+  })
+
+  it.each([[true, false], [false, true]])('keeps it otherwise (short %s, watch-only %s)', (isShort, watchOnly) => {
+    short(isShort)
+    render(<RaceHUD watchOnly={watchOnly} />)
+    expect(ticker()).toBeTruthy()
   })
 })
