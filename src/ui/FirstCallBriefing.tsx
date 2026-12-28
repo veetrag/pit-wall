@@ -60,7 +60,7 @@ export function FirstCallBriefing() {
   return (
     <motion.div
       ref={dialogRef} tabIndex={-1}
-      role="dialog" aria-modal="true" aria-labelledby="first-call-title"
+      role="dialog" aria-modal="true" aria-labelledby="first-call-title" aria-describedby="first-call-situation"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }}
       transition={{ duration: 0.18 }}
       style={{
@@ -101,7 +101,7 @@ export function FirstCallBriefing() {
           {/* The lap count wraps as one piece on a narrow phone. */}
           {`${b.place} · `}<span style={{ whiteSpace: 'nowrap' }}>{`LAP ${b.lap} / ${b.totalLaps}`}</span>
         </motion.h1>
-        <motion.div {...snapIn(reduced, 3)} style={{
+        <motion.div {...snapIn(reduced, 3)} id="first-call-situation" style={{
           display: 'flex', flexDirection: 'column', gap: 6,
           fontFamily: 'var(--font-body)', fontSize: 17, lineHeight: 1.35, color: 'var(--lilac)',
           fontVariantNumeric: 'tabular-nums',

@@ -68,6 +68,14 @@ describe('the briefing copy', () => {
     expect(within(box()).getByText('Softs')).toBeTruthy()
   })
 
+  it('describes the dialog with the three situation lines', () => {
+    render(<FirstCallBriefing />)
+    const id = screen.getByRole('dialog').getAttribute('aria-describedby')!
+    const described = document.getElementById(id)!
+    expect(described.querySelectorAll('p')).toHaveLength(3)
+    expect(described.textContent).toMatch(/^You lead\..*laps old\..*a lap\.$/)
+  })
+
   it('reads LAP 46 / 56 for the shipped situation', () => {
     render(<FirstCallBriefing />)
     expect(screen.getByRole('heading').textContent).toBe('BENGALURU · LAP 46 / 56')
