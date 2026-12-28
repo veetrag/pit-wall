@@ -7,8 +7,12 @@ import { loadSnapshot, type SeasonSnapshot } from '@state/seasonPersistence'
 import { loadCareer } from '@state/careerPersistence'
 import { useCareerStore } from '@state/careerStore'
 import { BADGES, earnedBadges } from '@state/badges'
+import { useSettingsStore } from '@state/settingsStore'
 import { loadGameData } from '@data/validators'
-import { KitButton, Pill, TraitPills, circuitTraitIds, ProgressStrip, HeroBand, CarArt, liveryOf, snapIn, useReducedMotion, ScreenFrame } from '@ui/kit'
+import { atStake, neighbours, gapLabel, type Neighbour } from './atStake'
+import { DailyCard } from './DailyCard'
+import { HelmetAvatar } from './HelmetAvatar'
+import { KitButton, Pill, TraitPills, ProgressStrip, circuitTraitIds, HeroBand, CarArt, liveryOf, snapIn, useReducedMotion, ScreenFrame } from '@ui/kit'
 
 const SETTINGS_BTN: CSSProperties = {
   width: 48, height: 48, borderRadius: '50%', border: 'none', cursor: 'pointer',
@@ -32,6 +36,55 @@ function SubLabel({ children }: { children: string }) {
   )
 }
 
+// loadGameData() re-parses and re-validates every JSON file, so read it once.
+let gameData: ReturnType<typeof loadGameData> | null = null
+function loadGameDataOnce() { return (gameData ??= loadGameData()) }
+
+const CARD: CSSProperties = { background: 'var(--grape)', flexShrink: 0, display: 'flex', flexDirection: 'column' }
+const CARD_BODY: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 22px 16px' }
+const HEADLINE: CSSProperties = {
+  fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 40, lineHeight: 1,
+  textTransform: 'uppercase', color: 'var(--white)', overflowWrap: 'anywhere',
+}
+const LINE: CSSProperties = { fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 15, color: 'var(--lilac)' }
+// Sized by their words, not in equal thirds: SCENARIOS is clipped by an equal third at Large text.
+const TILE: CSSProperties = { flex: '1 1 auto', padding: '0 10px' }
+
+/** The car on its livery band, across the top of the primary card. */
+function CarStage({ band, primary, accent, label }: { band: string; primary: string; accent: string; label: string }) {
+  return (
+    <div style={{ position: 'relative', height: 84, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <HeroBand color={band} height={104} top={-10} />
+      <div style={{ position: 'relative', width: 190, height: 76, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CarArt primary={primary} accent={accent} height={188} heading="left" label={label} />
+      </div>
+    </div>
+  )
+}
+
+function Rival({ rival, side }: { rival: Neighbour; side: 'ahead' | 'behind' }) {
+  const { drivers, cars } = loadGameDataOnce()
+  const teamId = drivers.drivers.find(d => d.id === rival.driverId)?.teamId
+  const team = cars.teams.find(t => t.id === teamId)
+  const lead = drivers.drivers.find(d => d.teamId === teamId)?.id === rival.driverId
+  // Ahead of you reads as losing, behind as gaining; the arrow says it without colour.
+  const tone = rival.gap === 0 ? 'var(--lilac)' : rival.gap > 0 ? 'var(--hot)' : 'var(--gain)'
+  return (
+    <div className="slant-md" role="group" aria-label={`${side === 'ahead' ? 'Ahead of' : 'Behind'} you`}
+      style={{ flex: '1 1 auto', display: 'flex', alignItems: 'center', gap: 8, background: 'var(--night)', padding: '8px 14px' }}>
+      <HelmetAvatar teamPrimary={team?.colorPrimary ?? 'var(--dusk)'} teamSecondary={team?.colorSecondary} pattern={lead ? 'stripe' : 'chevron'} size={36} />
+      <div>
+        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 18, lineHeight: 1, textTransform: 'uppercase', color: 'var(--white)', paddingRight: 4 }}>
+          {rival.surname}
+        </div>
+        <div style={{ marginTop: 3, fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 13, color: tone, fontVariantNumeric: 'tabular-nums' }}>
+          {gapLabel(rival.gap)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function MainMenu() {
   const startNewSeason = useSeasonStore(s => s.startNewSeason)
   const resumeSeason = useSeasonStore(s => s.resumeSeason)
@@ -43,16 +96,27 @@ export function MainMenu() {
   const resumeCareer = useCareerStore(s => s.resumeCareer)
   const earnedCount = useCareerStore(st => earnedBadges(st).length)
   const seasonNumber = useCareerStore(s => s.seasonNumber)
+  const startFirstCall = useSeasonStore(s => s.startFirstCall)
+  const firstCall = useSettingsStore(s => s.firstCall)
   const reduced = useReducedMotion()
 
   // Read on mount rather than at app start: the menu is remounted every time
   // the player comes back to it, so a season abandoned during this run stops
   // being offered without any invalidation plumbing.
   const [saved, setSaved] = useState<SeasonSnapshot | null>(null)
+  const [hasCareer, setHasCareer] = useState(false)
+  // Which primary card to show is unknown until both saves are read; guessing
+  // would flash FIRST CALL at a player with a season.
+  const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     let live = true
-    void loadSnapshot().then(s => { if (live) setSaved(s) })
-    void loadCareer().then(c => { if (live && c) resumeCareer(c) })
+    const season = loadSnapshot().then(s => { if (live) setSaved(s) })
+    const career = loadCareer().then(c => {
+      if (!live || !c) return
+      resumeCareer(c)
+      setHasCareer(true)
+    })
+    void Promise.allSettled([season, career]).then(() => { if (live) setLoaded(true) })
     return () => { live = false }
   }, [])
 
@@ -67,7 +131,7 @@ export function MainMenu() {
     startNewSeason()
   }
 
-  const data = useMemo(() => loadGameData(), [])
+  const data = useMemo(() => loadGameDataOnce(), [])
   const teamId = saved?.selectedTeamId ?? null
   const team = teamId ? data.cars.teams.find(t => t.id === teamId) : undefined
   const livery = liveryOf(teamId ?? 'apex')
@@ -82,21 +146,24 @@ export function MainMenu() {
     : ''
   const total = CIRCUIT_ORDER.length
 
-  let standing = 0
-  let points = 0
-  if (saved) {
-    const sorted = [...saved.standings].sort((a, b) => b.points - a.points) // stable: ties keep array order
-    const idx = sorted.findIndex(s => s.driverId === saved.playerDriverId)
-    standing = idx >= 0 ? idx + 1 : sorted.length + 1
-    points = idx >= 0 ? sorted[idx]!.points : 0
-  }
+  const freshInstall = loaded && !saved && !hasCareer && firstCall !== 'played'
+  const surname = (id: string) => data.drivers.drivers.find(d => d.id === id)?.name.split(' ').pop() ?? id
+  // Before the first result the save holds no rows: everyone is level on 0.
+  const standings = !saved ? []
+    : saved.standings.length > 0 ? saved.standings
+    : data.drivers.drivers.map(d => ({ driverId: d.id, points: 0 }))
+  const playerId = saved?.playerDriverId ?? ''
+  const stake = saved ? atStake(standings, playerId, total - saved.raceIndex, surname) : null
+  const rivals = saved ? neighbours(standings, playerId, surname) : null
+  const traitCircuit = saved?.selectedCircuitId ?? calendarId ?? ''
+  const sprint = saved ? isSprintRound(saved.raceIndex) : false
 
   let i = 0
   const next = () => snapIn(reduced, i++)
 
   return (
     <ScreenFrame label="Main menu" style={{ overflowY: 'auto' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '16px 20px 12px', flex: 1 }}>
+      <div className="text-zoom" style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 20px 10px', flex: '1 0 auto' }}>
         {/* Header */}
         <motion.div {...next()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           {saved
@@ -114,59 +181,69 @@ export function MainMenu() {
           </div>
         </motion.div>
 
-        {/* Hero */}
-        <motion.div {...next()} style={{ position: 'relative', height: 262, margin: '0 -20px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <HeroBand color={saved ? livery.primary : 'var(--volt)'} height={290} top={-40} />
-          <div style={{ position: 'relative', width: 300, height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <CarArt primary={saved ? INK : livery.primary} accent={saved ? carAccent : livery.accent} height={300} heading="left"
-              label={`${team?.name ?? 'Apex Racing'} car`} />
-          </div>
+        {/* Primary card: the one thing to do next */}
+        <motion.div {...next()} className="slant-lg" style={CARD}>
+          {!loaded ? <div aria-busy="true" style={{ height: 232 }} /> : (
+            <>
+              <CarStage
+                band={saved ? livery.primary : 'var(--dusk)'}
+                primary={saved ? INK : livery.primary} accent={saved ? carAccent : livery.accent}
+                label={`${team?.name ?? 'Apex Racing'} car`} />
+              <div style={CARD_BODY}>
+                {saved ? (
+                  <>
+                    <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, letterSpacing: 1.5, color: 'var(--lilac)' }}>
+                      ROUND {saved.raceIndex + 1} OF {total}{saved.resultPending ? ' · RESULT WAITING' : ''}
+                    </span>
+                    {/* Scaled down so three pills still make one row on a 360 px phone. */}
+                    {(sprint || circuitTraitIds(traitCircuit).length > 0) && (
+                      <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', zoom: 0.85 }}>
+                        {sprint && <Pill tone="dusk">SPRINT WEEKEND</Pill>}
+                        <TraitPills circuitId={traitCircuit} />
+                      </span>
+                    )}
+                    <span style={{ ...HEADLINE, fontSize: 32 }}>{circuitName}</span>
+                    <ProgressStrip total={total} done={saved.raceIndex} />
+                    {stake?.line1 && <span style={{ ...LINE, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>{stake.line1}</span>}
+                    <span style={{ ...LINE, fontSize: 13, color: 'var(--lilac-dim)' }}>{stake?.line2}</span>
+                    <KitButton variant="primary" size="lg" style={{ width: '100%' }} onClick={() => resumeSeason(saved)}>
+                      <span>CONTINUE SEASON</span>
+                      <SubLabel>{`Round ${saved.raceIndex + 1} of ${total}${saved.resultPending ? ' · result waiting' : ''}`}</SubLabel>
+                    </KitButton>
+                  </>
+                ) : (
+                  <>
+                    <span style={HEADLINE}>{freshInstall ? 'FIRST CALL' : 'START YOUR CAREER'}</span>
+                    <span style={{ ...LINE, marginBottom: 6 }}>
+                      {freshInstall ? `Lap ${data.firstCall.startLap + 1}. Leading. Dying tyres.` : `${total}-race championship`}
+                    </span>
+                    <KitButton variant="primary" size="lg" style={{ width: '100%' }}
+                      onClick={freshInstall ? () => startFirstCall('launch') : startNewSeason}>
+                      {freshInstall ? 'MAKE THE CALL' : 'NEW SEASON'}
+                    </KitButton>
+                  </>
+                )}
+              </div>
+            </>
+          )}
         </motion.div>
 
-        {/* Next race card */}
-        {saved && (
-          <motion.div {...next()} className="slant-lg" style={{ background: 'var(--grape)', padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, letterSpacing: 1.5, color: 'var(--lilac)' }}>
-              ROUND {saved.raceIndex + 1} OF {total}{saved.resultPending ? ' · RESULT WAITING' : ''}
-            </span>
-            {isSprintRound(saved.raceIndex) && (
-              <span style={{ alignSelf: 'flex-start' }}><Pill tone="dusk">SPRINT WEEKEND</Pill></span>
-            )}
-            {circuitTraitIds(saved.selectedCircuitId ?? calendarId ?? '').length > 0 && (
-              <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><TraitPills circuitId={saved.selectedCircuitId ?? calendarId ?? ''} /></span>
-            )}
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 44, lineHeight: 1, textTransform: 'uppercase', color: 'var(--white)' }}>
-              {circuitName}
-            </span>
-            <ProgressStrip total={total} done={saved.raceIndex} />
-            <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 14, color: 'var(--lilac)', fontVariantNumeric: 'tabular-nums' }}>
-              P{standing} · {points} pts
-            </span>
+        <motion.div {...next()} style={{ flexShrink: 0 }}>
+          <DailyCard compact />
+        </motion.div>
+
+        {rivals && (rivals.ahead || rivals.behind) && (
+          <motion.div {...next()} aria-label="Championship rivals" role="group" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flexShrink: 0 }}>
+            {rivals.ahead && <Rival rival={rivals.ahead} side="ahead" />}
+            {rivals.behind && <Rival rival={rivals.behind} side="behind" />}
           </motion.div>
         )}
 
-        {/* Primary */}
-        <motion.div {...next()}>
-          {saved
-            ? (
-              <KitButton variant="primary" size="lg" style={{ width: '100%' }} onClick={() => resumeSeason(saved)}>
-                <span>CONTINUE SEASON</span>
-                <SubLabel>{`Round ${saved.raceIndex + 1} of ${total}${saved.resultPending ? ' · result waiting' : ''}`}</SubLabel>
-              </KitButton>
-            )
-            : (
-              <KitButton variant="primary" size="lg" style={{ width: '100%' }} onClick={startNewSeason}>
-                <span>NEW SEASON</span>
-                <SubLabel>{`${total}-race championship`}</SubLabel>
-              </KitButton>
-            )}
-        </motion.div>
-
         {/* Tiles */}
-        <motion.div {...next()} style={{ display: 'flex', gap: 10 }}>
-          <KitButton variant="secondary" size="sm" style={{ flex: 1, padding: '0 12px' }} onClick={viewScenarios}>SCENARIOS</KitButton>
-          <KitButton variant="secondary" size="sm" style={{ flex: 1, padding: '0 12px' }} onClick={viewGrid}>GARAGE</KitButton>
-          <KitButton variant="secondary" size="sm" style={{ flex: 1, padding: '0 12px' }} onClick={viewCareer}>
+        <motion.div {...next()} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, flexShrink: 0 }}>
+          <KitButton variant="secondary" size="sm" style={TILE} onClick={viewScenarios}>SCENARIOS</KitButton>
+          <KitButton variant="secondary" size="sm" style={TILE} onClick={viewGrid}>GARAGE</KitButton>
+          <KitButton variant="secondary" size="sm" style={TILE} onClick={viewCareer}>
             <span>TROPHIES</span>
             <span style={{ display: 'block', fontFamily: 'var(--font-body)', fontStyle: 'normal', fontWeight: 800, fontSize: 11, color: 'var(--volt)', fontVariantNumeric: 'tabular-nums' }}>
               {earnedCount} / {BADGES.length}
@@ -175,19 +252,19 @@ export function MainMenu() {
         </motion.div>
 
         {/* Secondary */}
-        <motion.div {...next()} style={{ display: 'flex', gap: 10 }}>
-          {saved && (
-            <KitButton variant="secondary" size="sm" display={false} style={{ flex: 1, padding: '0 12px' }} onClick={onNewSeason}>
+        <motion.div {...next()} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, flexShrink: 0 }}>
+          {(saved || freshInstall) && (
+            <KitButton variant="secondary" size="sm" display={false} style={TILE} onClick={onNewSeason}>
               {confirmNew
                 ? <span>DISCARD AND START OVER?<SubLabel>Tap again to confirm</SubLabel></span>
                 : 'NEW SEASON'}
             </KitButton>
           )}
-          <KitButton variant="secondary" size="sm" display={false} style={{ flex: 1, padding: '0 12px' }} onClick={viewHowToPlay}>HOW TO PLAY</KitButton>
+          <KitButton variant="secondary" size="sm" display={false} style={TILE} onClick={viewHowToPlay}>HOW TO PLAY</KitButton>
         </motion.div>
       </div>
 
-      <motion.div {...next()} style={{ textAlign: 'center', paddingBottom: 16, fontFamily: 'var(--font-body)', fontSize: 12, color: 'var(--lilac-dim)' }}>
+      <motion.div {...next()} style={{ textAlign: 'center', paddingBottom: 12, fontFamily: 'var(--font-body)', fontSize: 12, color: 'var(--lilac-dim)' }}>
         PIT WALL · v{__APP_VERSION__}
       </motion.div>
     </ScreenFrame>
