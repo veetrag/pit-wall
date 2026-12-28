@@ -59,6 +59,11 @@ import { useCareerStore } from '@state/careerStore'
 import { useFirstCallStore } from '@state/firstCallStore'
 import { SAVE_KEY, SAVE_VERSION, type SeasonSnapshot } from '@state/seasonPersistence'
 import { CAREER_SAVE_KEY, careerSnapshotFrom } from '@state/careerPersistence'
+import { useDailyStore, DAILY_BEST_KEY } from '@state/dailyStore'
+import { useScenarioStore, SCENARIO_BEST_KEY } from '@state/scenarioStore'
+import { useStartsStore, STARTS_KEY } from '@state/startsStore'
+import { encodeStart } from '@state/startCode'
+import { MINIMAL } from '../fixtures/startPayloads'
 
 const SAVED: SeasonSnapshot = {
   v: SAVE_VERSION, resumePhase: 'development', playerDriverId: 'd_voss',
@@ -79,6 +84,9 @@ beforeEach(() => {
   useSeasonStore.setState({ phase: 'menu', playerDriverId: null, raceIndex: 0, standings: [] })
   useSettingsStore.setState({ firstCall: 'unseen', coachMarksSeen: false })
   useFirstCallStore.getState().clear()
+  useDailyStore.setState({ best: {} })
+  useScenarioStore.setState({ best: {} })
+  useStartsStore.setState({ starts: [] })
 })
 
 async function expectMenu() {
@@ -123,6 +131,25 @@ describe('boot route', () => {
     mem.set('settings.firstCall', flag)
     render(<App />)
     await expectMenu()
+  })
+
+  it.each([
+    ['only a daily best', DAILY_BEST_KEY, { '2026-12-20': { signature: 'x', position: 3, met: true } }],
+    ['only a scenario best', SCENARIO_BEST_KEY, { sc_any: { position: null, met: false } }],
+    ['only a saved start', STARTS_KEY, { v: 1, starts: [{ id: 'a', code: encodeStart(MINIMAL), savedAt: 1, best: null }] }],
+  ])('shows the menu to a player with %s (R12)', async (_, key, value) => {
+    mem.set(key, JSON.stringify(value))
+    render(<App />)
+    await expectMenu()
+    expect(useFirstCallStore.getState().origin).toBeNull()
+  })
+
+  it('unreadable challenge data counts as no history', async () => {
+    mem.set(DAILY_BEST_KEY, '{not json')
+    mem.set(SCENARIO_BEST_KEY, '{not json')
+    mem.set(STARTS_KEY, '{not json')
+    render(<App />)
+    await waitFor(() => expect(phase()).toBe('first_call'))
   })
 
   it('treats a failed load as not fresh', async () => {

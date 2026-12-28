@@ -3,6 +3,7 @@ import { useSeasonStore } from '@state/seasonStore'
 import { useSettingsStore } from '@state/settingsStore'
 import { loadSnapshot } from '@state/seasonPersistence'
 import { loadCareer } from '@state/careerPersistence'
+import { loadChallengeHistory } from '@state/challengeHistory'
 import { shouldAutoLaunchFirstCall } from '@state/firstLaunch'
 
 /**
@@ -16,12 +17,12 @@ export function useBootRoute(): boolean {
 
   useEffect(() => {
     let live = true
-    void Promise.all([loadSnapshot(), loadCareer()])
-      .then(([season, career]) => {
+    void Promise.all([loadSnapshot(), loadCareer(), loadChallengeHistory()])
+      .then(([season, career, hasChallengeHistory]) => {
         if (!live) return
         const { firstCall, coachMarksSeen } = useSettingsStore.getState()
         const fresh = shouldAutoLaunchFirstCall({
-          firstCall, coachMarksSeen, hasSeason: season !== null, hasCareer: career !== null,
+          firstCall, coachMarksSeen, hasSeason: season !== null, hasCareer: career !== null, hasChallengeHistory,
         })
         if (fresh) useSeasonStore.getState().startFirstCall('launch')
       })

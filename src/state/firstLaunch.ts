@@ -9,6 +9,8 @@ export function shouldAutoLaunchFirstCall(i: {
   hasSeason: boolean
   hasCareer: boolean
   coachMarksSeen: boolean
+  /** A scenario or Daily result, or a saved start. */
+  hasChallengeHistory: boolean
 }): boolean {
-  return i.firstCall === 'unseen' && !i.hasSeason && !i.hasCareer && !i.coachMarksSeen
+  return i.firstCall === 'unseen' && !i.hasSeason && !i.hasCareer && !i.coachMarksSeen && !i.hasChallengeHistory
 }
