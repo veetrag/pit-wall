@@ -20,6 +20,7 @@ import { PaceModeToggle } from './PaceModeToggle'
 import { PitPanel, PitButton } from './PitPanel'
 import { WeatherStrip, WeatherChip } from './WeatherStrip'
 import { HudAlert } from './HudAlert'
+import { DuelStrip } from './DuelStrip'
 import { RadioRequest } from './RadioRequest'
 import { CommentaryTicker } from './CommentaryTicker'
 import { TelemetryZone } from './TelemetryZone'
@@ -332,6 +333,8 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
 
             {/* HUD alert slot — collapsed when there is nothing to say */}
             {live && !watchOnly && <RadioRequest />}
+            {/* First Call: what to watch. It stays through the flag, so nothing jumps. */}
+            {watchOnly && (live || phase === 'finished') && <DuelStrip />}
             {live && <HudAlert watchOnly={watchOnly} />}
 
             {/* Neutral broadcast ticker — factual events, any car */}

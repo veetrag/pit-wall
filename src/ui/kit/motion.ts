@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSettingsStore } from '@state/settingsStore'
 
 export const EASE = [0.2, 0, 0, 1] as const
@@ -43,3 +43,24 @@ export function useCountUp(target: number, durationMs = 600): number {
  * the entering layer is never hidden behind the leaving one.
  */
 export const HOLD_EXIT = { opacity: 1, zIndex: 0, y: 0.01, transition: { duration: 0.18, zIndex: { duration: 0 } } } as const
+
+/** Rolls from the value on screen to each new target; instant under reduced motion. */
+export function useRollingNumber(target: number, durationMs = 400): number {
+  const reduced = useReducedMotion()
+  const [value, setValue] = useState(target)
+  const shown = useRef(target)
+  useEffect(() => {
+    const from = shown.current
+    const put = (v: number) => { shown.current = v; setValue(v) }
+    if (reduced || from === target) { put(target); return }
+    const steps = Math.max(1, Math.round(durationMs / 32))
+    let i = 0
+    const id = setInterval(() => {
+      i++
+      put(i >= steps ? target : from + (target - from) * (i / steps))
+      if (i >= steps) clearInterval(id)
+    }, 32)
+    return () => clearInterval(id)
+  }, [target, durationMs, reduced])
+  return reduced ? target : value
+}
