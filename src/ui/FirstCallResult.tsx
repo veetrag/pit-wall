@@ -15,6 +15,7 @@ import { ScreenFrame, HeroBand, KitButton, snapIn, useReducedMotion } from '@ui/
 import { DailyLoader } from './DailyCard'
 import { ReplayScreen } from './ReplayScreen'
 import { FirstCallGapChart } from './FirstCallGapChart'
+import { firstCallReplaySlots } from './firstCallReplaySlots'
 
 const DID: Record<FirstCallChoice, string> = { box: 'BOXED', stay: 'STAYED OUT' }
 const SAID: Record<FirstCallChoice, string> = { box: 'Boxed', stay: 'Stayed out' }
@@ -119,9 +120,15 @@ export function FirstCallResult() {
   const won = mine.finish === 1
   const loading = wantsDaily && dailyStatus !== 'ready'
 
+  const sides = {
+    yours: { future: mine, label: DID[choice], did: SAID[choice] },
+    other: { future: futures[otherChoice], label: otherTitle, did: SAID[otherChoice] },
+  }
+
   function watch() {
     const config = buildScenarioConfig(loadGameData().firstCall)
-    useReplayStore.getState().openPrepared(firstCallReplayData(futures!, choice!), { you: 'YOUR RACE', ghost: otherTitle }, config)
+    useReplayStore.getState().openPrepared(firstCallReplayData(futures!, choice!), { you: 'YOUR RACE', ghost: otherTitle }, config,
+      firstCallReplaySlots(futures!.leadIn, sides.yours, sides.other))
   }
 
   function career() {
@@ -180,10 +187,7 @@ export function FirstCallResult() {
             <KitButton variant="secondary" size="md" style={{ width: '100%' }} onClick={watch}>WATCH IT</KitButton>
           </motion.div>
           <motion.div {...snapIn(reduced, 5)}>
-            <FirstCallGapChart
-              yours={{ future: mine, label: DID[choice], did: SAID[choice] }}
-              other={{ future: futures[otherChoice], label: otherTitle, did: SAID[otherChoice] }}
-            />
+            <FirstCallGapChart {...sides} />
           </motion.div>
         </div>
       </div>

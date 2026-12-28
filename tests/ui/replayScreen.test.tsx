@@ -56,6 +56,21 @@ describe('ReplayScreen (2.4 §5.4)', () => {
     expect(screen.getByRole('group', { name: 'Other call' }).textContent).toContain(word)
   })
 
+  it("fills a prepared replay's slots, and only a prepared one's", () => {
+    render(<ReplayScreen />)
+    expect(screen.queryByTestId('slot')).toBeNull()
+    act(() => {
+      useReplayStore.getState().openPrepared(data, { you: 'A', ghost: 'B' }, job.config, {
+        Panel: ({ frame }) => <div data-testid="slot">{frame.lap}</div>,
+        cardNote: frame => `NOTE ${frame.lap}`,
+      })
+    })
+    expect(screen.getByTestId('slot').textContent).toBe(String(data.real[0]!.lap))
+    expect(screen.getByRole('group', { name: 'Your race' }).textContent).toContain(`NOTE ${data.real[0]!.lap}`)
+    act(() => { useReplayStore.getState().close() })
+    expect(useReplayStore.getState().slots).toBeNull()
+  })
+
   it('✕ closes', () => {
     render(<ReplayScreen />)
     fireEvent.click(screen.getByRole('button', { name: 'Close replay' }))

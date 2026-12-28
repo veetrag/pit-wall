@@ -8,7 +8,7 @@ export interface GapPoint {
 }
 
 /** The gap at the end of each lap, from the call to the flag (or to a retirement). */
-export function gapSeries(future: FirstCallFuture, rivalId: string): GapPoint[] {
+export function gapSeries(future: Pick<FirstCallFuture, 'frames'>, rivalId: string): GapPoint[] {
   const out: GapPoint[] = []
   for (const f of future.frames) {
     if (f.sector !== 0) continue

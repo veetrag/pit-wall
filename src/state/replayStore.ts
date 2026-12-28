@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { ReplayData, ReplayRequest } from '@engine/replayRun'
-import type { Compound, RaceConfig } from '@engine/types'
+import type { ComponentType } from 'react'
+import type { Compound, RaceConfig, RaceState } from '@engine/types'
 import type { TrackSnapshot, TrackSource } from '@canvas/trackSource'
 import { useDebriefStore, getDebriefRunner } from './debriefStore'
 import type { DebriefHandle, DebriefJob } from './debriefRunner'
@@ -48,6 +49,14 @@ function stopRun() {
 
 export interface ReplayLabels { you: string; ghost: string }
 
+/** What a prepared replay adds to the screen, so the screen needs to know nothing about who built it. */
+export interface ReplaySlots {
+  /** Fills the space under the two cards. */
+  Panel?: ComponentType<{ frame: RaceState }>
+  /** One more line on each car's card, read from that car's race at this frame. */
+  cardNote?: (frame: RaceState) => string | null
+}
+
 interface ReplayStore {
   status: 'idle' | 'loading' | 'ready' | 'failed'
   req: ReplayRequest | null
@@ -55,6 +64,7 @@ interface ReplayStore {
   /** A prepared replay's car labels and race config: it has no request or debrief job to read them from. */
   labels: ReplayLabels | null
   config: RaceConfig | null
+  slots: ReplaySlots | null
   /** Frame on screen: data.real[index] / data.ghost[index]. */
   index: number
   /** Bumped by every jump, so the canvas snaps its cars instead of tweening them. */
@@ -63,7 +73,7 @@ interface ReplayStore {
   speed: 1 | 4
   open: (req: ReplayRequest) => void
   /** Frames built elsewhere (First Call, 2.5 §5.4): ready at once, nothing to hand over. */
-  openPrepared: (data: ReplayData, labels: ReplayLabels, config: RaceConfig) => void
+  openPrepared: (data: ReplayData, labels: ReplayLabels, config: RaceConfig, slots?: ReplaySlots) => void
   play: () => void
   pause: () => void
   setSpeed: (speed: 1 | 4) => void
@@ -72,7 +82,7 @@ interface ReplayStore {
   close: () => void
 }
 
-const IDLE = { status: 'idle' as const, req: null, data: null, labels: null, config: null, index: 0, playing: false, speed: 1 as const }
+const IDLE = { status: 'idle' as const, req: null, data: null, labels: null, config: null, slots: null, index: 0, playing: false, speed: 1 as const }
 
 export const useReplayStore = create<ReplayStore>((set, get) => ({
   ...IDLE, seekId: 0,
@@ -103,10 +113,10 @@ export const useReplayStore = create<ReplayStore>((set, get) => ({
     }
   },
 
-  openPrepared(data, labels, config) {
+  openPrepared(data, labels, config, slots) {
     stopRun()
     openedFor = useDebriefStore.getState().job
-    set({ ...IDLE, status: 'ready', data, labels, config, seekId: ++seeks })
+    set({ ...IDLE, status: 'ready', data, labels, config, slots: slots ?? null, seekId: ++seeks })
     beat = setTimeout(() => get().play(), BEAT_MS)
   },
 

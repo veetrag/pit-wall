@@ -20,6 +20,7 @@ import { useReplayStore } from '@state/replayStore'
 import { useScenarioStore } from '@state/scenarioStore'
 import { useDailyStore } from '@state/dailyStore'
 import { useDebriefStore } from '@state/debriefStore'
+import { useSettingsStore } from '@state/settingsStore'
 import { useRaceStore } from '@state/raceStore'
 import { SAVE_KEY, saveSnapshot, snapshotFrom, startSeasonAutosave } from '@state/seasonPersistence'
 import { generateDaily, dateKey } from '@state/daily'
@@ -159,6 +160,61 @@ describe('FirstCallResult: watch it', () => {
     expect(screen.queryByRole('button', { name: /TAKE CONTROL/ })).toBeNull()
     fireEvent.click(button('Close replay'))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('the First Call replay: the empty middle', () => {
+  const watch = () => {
+    useDebriefStore.setState({ history: null })
+    arrive('box')
+    fireEvent.click(button('WATCH IT'))
+    return within(screen.getByRole('dialog', { name: 'Replay' }))
+  }
+  const seek = (i: number) => act(() => { useReplayStore.getState().seek(i) })
+  const playheadX = (chart: Element) => Number(chart.querySelector('[data-playhead]')!.getAttribute('data-playhead'))
+  const marker = (chart: Element) => Number(chart.querySelector('[data-call-lap] line')!.getAttribute('x1'))
+
+  it('charts the gap with a playhead that follows the position, lead-in left of the LAP 46 marker', () => {
+    const replay = watch()
+    const chart = replay.getByRole('img', { name: /gap to Rossi/i })
+    const call = chart.querySelector('[data-call-lap]')!
+    expect(call.textContent).toBe(`LAP ${REAL.startStep / 3 + 1}`)
+    expect(chart.querySelector('[data-line="lead-in"]')).toBeTruthy()
+    const atStart = playheadX(chart)
+    expect(atStart).toBeLessThan(marker(chart))
+    seek(REAL.leadIn.length)
+    expect(playheadX(chart)).toBeCloseTo(marker(chart), 1)
+    const last = useReplayStore.getState().data!.real.length - 1
+    seek(last)
+    expect(playheadX(chart)).toBeGreaterThan(marker(chart))
+    seek(0)
+    expect(playheadX(chart)).toBe(atStart)
+  })
+
+  it('each card reads its own gap to Rossi at this frame', () => {
+    const replay = watch()
+    const data = useReplayStore.getState().data!
+    const i = data.real.length - 1
+    seek(i)
+    for (const [name, run] of [['Your race', data.real], ['Other call', data.ghost]] as const) {
+      const cars = run[i]!.cars
+      const gap = cars.find(c => c.driverId === 'd_rossi')!.raceTime - cars.find(c => c.isPlayer)!.raceTime
+      expect(replay.getByRole('group', { name }).textContent)
+        .toContain(`ROSSI ${Math.abs(gap).toFixed(1)} s ${gap >= 0 ? 'behind' : 'ahead'}`)
+    }
+  })
+
+  it('reduced motion: no draw-in, and the playhead jumps', async () => {
+    useSettingsStore.setState({ reducedMotion: true })
+    const chart = watch().getByRole('img', { name: /gap to Rossi/i })
+    expect((chart.parentElement as HTMLElement).style.clipPath).not.toContain('100%')
+    const before = playheadX(chart)
+    seek(9)
+    const g = chart.querySelector('[data-playhead]')!
+    expect(playheadX(chart)).toBeGreaterThan(before)
+    // A zero-duration move still lands on the next frame.
+    await waitFor(() => expect(g.getAttribute('style')).toContain(`translateX(${playheadX(chart)}px)`), { timeout: 100 })
+    useSettingsStore.setState({ reducedMotion: false })
   })
 })
 
