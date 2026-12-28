@@ -137,7 +137,9 @@ The review's top product change: show why Pit Wall is interesting inside 60 seco
 Step 4's What If presentation.
 
 - **First launch** goes straight to one hand-picked, genuinely simulated situation: Bengaluru,
-  lap 49 of 56, leading on dying tyres, a rival on fresh softs closing by about 1.8 s a lap.
+  lap 46 of 56, leading on dying tyres, a rival on fresh softs 13.9 s back and closing by about
+  1.7 s a lap. BOX wins by about 1.4 s; STAY OUT is caught on lap 55. (Amended by ruling R7:
+  the situation first planned here, at lap 49, does not exist in the simulation.)
   STAY OUT or BOX? The remaining laps play in about 20–30 seconds, then the game shows the
   result **and the other future** (reusing What If).
 - Then three doors: start your career, try another challenge, play today's Daily.
