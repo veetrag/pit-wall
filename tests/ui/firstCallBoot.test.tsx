@@ -21,6 +21,7 @@ vi.mock('@capacitor/app', () => ({
     minimizeApp: vi.fn(async () => {}),
   },
 }))
+vi.mock('@canvas/TrackCanvas', () => ({ TrackCanvas: () => null }))
 // The loaders swallow their own errors, so a rejection has to be injected here.
 vi.mock('@state/seasonPersistence', async (importOriginal) => {
   const real = await importOriginal<typeof import('@state/seasonPersistence')>()
@@ -142,5 +143,16 @@ describe('boot route', () => {
     render(<App />)
     await waitFor(() => expect(screen.getByText('CONTINUE SEASON')).toBeTruthy())
     expect(phase()).toBe('menu')
+  })
+})
+
+describe('First Call on screen', () => {
+  it('keeps one HUD from the briefing into the playout, and drops the briefing', async () => {
+    render(<App />)
+    const hud = await screen.findByTestId('race-hud-body')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    act(() => useSeasonStore.getState().toFirstCallRacing())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getAllByTestId('race-hud-body')).toEqual([hud])
   })
 })

@@ -23,6 +23,7 @@ import { SprintResult } from './ui/SprintResult'
 import { Development } from './ui/Development'
 import { HowToPlay } from './ui/HowToPlay'
 import { RaceHUD } from './ui/RaceHUD'
+import { FirstCallBriefing } from './ui/FirstCallBriefing'
 import { RaceResult } from './ui/RaceResult'
 import { Championship } from './ui/Championship'
 import { CareerRecord } from './ui/CareerRecord'
@@ -125,6 +126,11 @@ export default function App() {
               {phase === 'scenario_result' && <ScenarioResult key="scenario_result" />}
               {phase === 'rerun_racing' && <RaceHUD key="rerun_race" rerun />}
               {phase === 'rerun_result' && <RerunResult key="rerun_result" />}
+              {/* One key for both: the HUD must not remount when the call is made. */}
+              {(phase === 'first_call' || phase === 'first_call_racing') && <RaceHUD key="first_call" watchOnly />}
+            </AnimatePresence>
+            <AnimatePresence>
+              {phase === 'first_call' && <FirstCallBriefing key="briefing" />}
             </AnimatePresence>
           </>
         )}
