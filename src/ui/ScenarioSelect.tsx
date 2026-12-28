@@ -50,7 +50,7 @@ function FirstCallRow() {
           {circuitName.toUpperCase()}
         </span>
       </span>
-      <span aria-hidden="true" style={{ fontSize: 20, color: 'var(--volt)' }}>▶</span>
+      <CircuitOutline circuitId={spec.circuitId} width={72} height={56} label={`${circuitName} layout`} />
     </motion.button>
   )
 }

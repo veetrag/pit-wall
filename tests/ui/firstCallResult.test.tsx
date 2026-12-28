@@ -257,6 +257,15 @@ describe('FirstCallResult: three ways on', () => {
 describe('Scenarios entry', () => {
   afterEach(() => { useFirstCallStore.getState().clear() })
 
+  it('the FIRST CALL row shows its circuit like every other row, and keeps its volt edge', () => {
+    useSeasonStore.setState({ phase: 'scenario_select' })
+    render(<ScenarioSelect />)
+    const row = screen.getByRole('button', { name: /FIRST CALL/i })
+    expect(within(row).getByRole('img', { name: 'Bengaluru GP layout' })).toBeTruthy()
+    expect(row.textContent).not.toContain('▶')
+    expect(row.style.boxShadow).toContain('var(--volt)')
+  })
+
   it('the FIRST CALL row starts First Call from the challenges', () => {
     useSeasonStore.setState({ phase: 'scenario_select' })
     render(<ScenarioSelect />)
