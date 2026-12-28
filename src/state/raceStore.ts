@@ -95,7 +95,8 @@ interface RaceStore {
   recipe: RaceRecipe | null
   startRace: () => void
   startSeasonRace: (playerDriverId: string, seed: number, circuitId?: string, difficulty?: Difficulty, playerStrategy?: PlayerStrategyChoice | null, upgrades?: UpgradeOverlayInput | null, gridOrder?: string[], dryStart?: boolean, opts?: SeasonRaceOptions) => void
-  startScenarioRace: (spec: { circuitId: string; seed: number; playerDriverId: string; startLap: number; sprint?: boolean; rivalPin?: RivalPin }) => void
+  /** `watchOnly`: the player has no controls in this race (First Call). */
+  startScenarioRace: (spec: { circuitId: string; seed: number; playerDriverId: string; startLap: number; sprint?: boolean; rivalPin?: RivalPin; watchOnly?: boolean }) => void
   /** Enters a custom start at its handover: rebuilds the race from spec.recipe + spec.calls, keeping the live rng. No-op without both. */
   startCustomStartRace: (spec: ActiveChallenge) => void
   /**
@@ -224,7 +225,7 @@ export const useRaceStore = create<RaceStore>((set, get) => ({
   startScenarioRace(spec) {
     const config = buildScenarioConfig(spec)
     const { state, rng } = startScenario(config, spec.startLap)
-    set({ phase: 'racing', config, raceState: state, rng, projectionResult: null, pitPanelOpen: false, playerInPit: false, playerCalls: [], stepCount: 0, pitEndTime: 0, pitLaneLoss: 0, lastStopTime: 0, lastStopSlow: 0, lastStopQueue: 0, hudAlerts: [], radioState: makeRadioState(state, config), radioRequest: null, requestTracker: makeRequestTracker(), playerTyreChanges: [], recipe: null })
+    set({ phase: 'racing', config, raceState: state, rng, projectionResult: null, pitPanelOpen: false, playerInPit: false, playerCalls: [], stepCount: 0, pitEndTime: 0, pitLaneLoss: 0, lastStopTime: 0, lastStopSlow: 0, lastStopQueue: 0, hudAlerts: [], radioState: { ...makeRadioState(state, config), watchOnly: spec.watchOnly }, radioRequest: null, requestTracker: makeRequestTracker(), playerTyreChanges: [], recipe: null })
   },
 
   startCustomStartRace(spec) {

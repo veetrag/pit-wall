@@ -70,7 +70,7 @@ export type RadioPushFn = (msg: string, severity: 'info' | 'caution' | 'urgent',
 /** Key for lines that state the player's position: a newer one replaces an older one. */
 export const POSITION_KEY = 'position'
 
-function tryPush(
+function sendLine(
   trigger: string,
   priority: 2 | 1 | 0,
   vars: Record<string, string | number>,
@@ -124,6 +124,8 @@ export interface RadioState {
   hotWarned: boolean
   /** 2.1: this out-lap has read COLD on an earlier tick, so the turn to the window earns "tyres are in". */
   outLapCold: boolean
+  /** No controls (First Call): advice lines are not sent, so they cost no cooldown. */
+  watchOnly?: boolean
   /**
    * 2.1: the player started graining while the field was neutralised; the
    * line waits for green (and is dropped if the grain has cleared by then).
@@ -231,6 +233,9 @@ export function processRadioTick(
 ): RadioState {
   const player = state.cars.find(c => c.isPlayer)
   if (!player) return radio
+
+  const tryPush: typeof sendLine = (...line) =>
+    radio.watchOnly && radioAdvises(line[0]) ? false : sendLine(...line)
 
   const next = { ...radio }
   const pos = player.position

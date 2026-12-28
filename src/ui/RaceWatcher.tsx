@@ -112,7 +112,7 @@ export function RaceWatcher() {
     for (const ref of [raceResetRef, sprintResetRef, scenarioResetRef, firstCallResetRef]) {
       if (ref.current !== null) { clearTimeout(ref.current); ref.current = null }
     }
-    startScenarioRace(loadGameData().firstCall)
+    startScenarioRace({ ...loadGameData().firstCall, watchOnly: true })
     setSpeed(0)
   }, [seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
 
