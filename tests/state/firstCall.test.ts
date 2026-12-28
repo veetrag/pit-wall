@@ -75,12 +75,37 @@ describe('firstCallStore', () => {
     expect(fc()).toMatchObject({ origin: null, choice: null, futures: null })
   })
 
-  it('choose holds the choice and the futures of the pinned scenario', () => {
+  const expected = () => {
     const data = loadGameData().firstCall
+    return computeFirstCallFutures(buildScenarioConfig(data), data.startLap)
+  }
+
+  it('choose commits the call at once and computes the futures after the tap (R14)', async () => {
     fc().begin('launch')
     fc().choose('box')
     expect(fc().choice).toBe('box')
-    expect(fc().futures).toEqual(computeFirstCallFutures(buildScenarioConfig(data), data.startLap))
+    expect(fc().futures).toBeNull()
+    await flush()
+    expect(fc().futures).toEqual(expected())
+  })
+
+  it('resolveFutures computes on demand, once', async () => {
+    fc().begin('launch')
+    fc().choose('stay')
+    const now = fc().resolveFutures()
+    expect(now).toEqual(expected())
+    await flush()
+    expect(fc().futures).toBe(now)
+    expect(fc().resolveFutures()).toBe(now)
+  })
+
+  it('a First Call cleared before the compute stays empty', async () => {
+    fc().begin('launch')
+    fc().choose('box')
+    fc().clear()
+    await flush()
+    expect(fc().futures).toBeNull()
+    expect(fc().resolveFutures()).toBeNull()
   })
 })
 

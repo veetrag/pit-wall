@@ -65,7 +65,10 @@ const leave = (to: 'menu' | 'scenario_select') => useSeasonStore.getState().leav
  */
 export function FirstCallResult() {
   // Held from mount: leaving clears the store while this frame is still on screen.
-  const [{ choice, futures }] = useState(() => useFirstCallStore.getState())
+  const [{ choice, futures }] = useState(() => {
+    const call = useFirstCallStore.getState()
+    return { choice: call.choice, futures: call.resolveFutures() }
+  })
   const reduced = useReducedMotion()
   // Short phones: a smaller hero and the two side exits on one row, so WATCH IT stays clear of the footer.
   const short = useShortViewport()

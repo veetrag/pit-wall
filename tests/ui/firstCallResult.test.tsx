@@ -26,7 +26,7 @@ import { generateDaily, dateKey } from '@state/daily'
 import type { FirstCallChoice, FirstCallFuture, FirstCallFutures } from '@engine/firstCall'
 
 useFirstCallStore.getState().choose('box')
-const REAL: FirstCallFutures = useFirstCallStore.getState().futures!
+const REAL: FirstCallFutures = useFirstCallStore.getState().resolveFutures()!
 const WON: Partial<FirstCallFuture> = { finish: 1, gapSec: 1.42, lostLeadLap: null, passedBy: null }
 const LOST: Partial<FirstCallFuture> = { finish: 2, gapSec: 0.83, lostLeadLap: 55, passedBy: 'd_rossi' }
 
@@ -93,6 +93,13 @@ describe('FirstCallResult: what happened and the other future', () => {
     arrive('stay', { stay: { finish: 21, gapSec: 0, lostLeadLap: 50, passedBy: null } })
     expect(card('Your race')).toContain('DNF')
     expect(card('Your race')).not.toMatch(/P21| s /)
+  })
+
+  it('computes the futures itself when the flag beat the deferred compute (R14)', () => {
+    useFirstCallStore.setState({ origin: 'launch', choice: 'box', futures: null })
+    useSeasonStore.setState({ phase: 'first_call_result' })
+    render(<FirstCallResult />)
+    expect(screen.getByRole('status').textContent).toContain('YOU WON')
   })
 
   it('keeps its contents on the exiting frame after First Call is cleared', () => {
