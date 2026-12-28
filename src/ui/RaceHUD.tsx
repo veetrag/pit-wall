@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useRaceStore } from '@state/raceStore'
 import { thermalStatus } from '@engine/index'
@@ -33,6 +33,7 @@ import { ScOutlook } from './ScOutlook'
 import { Component, type ReactNode } from 'react'
 import { useUiTap } from '@hooks/useUiTap'
 import { useShortViewport } from '@hooks/useShortViewport'
+import { useHaptics, ImpactStyle } from '@hooks/useHaptics'
 import { useReducedMotion, PRESS, ScreenFrame, HOLD_EXIT, snapIn } from '@ui/kit'
 
 class CanvasBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
@@ -225,6 +226,14 @@ function FlagStatus() {
 function ChequeredBanner() {
   const reduced = useReducedMotion()
   const finish = useRaceStore(playerFinish)
+  // The flag is felt as well as seen: once, as it falls, harder for a win.
+  const { impact } = useHaptics()
+  const felt = useRef(false)
+  useEffect(() => {
+    if (felt.current) return
+    felt.current = true
+    impact(finish === 'P1' ? ImpactStyle.Heavy : ImpactStyle.Light)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <motion.div
       {...snapIn(reduced)}

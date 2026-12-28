@@ -5,12 +5,19 @@ import { RaceHUD } from '@ui/RaceHUD'
 import { useRaceStore } from '@state/raceStore'
 import { useSeasonStore } from '@state/seasonStore'
 import { useFirstCallStore } from '@state/firstCallStore'
+import { useSettingsStore } from '@state/settingsStore'
 import { buildScenarioConfig } from '@state/buildRaceConfig'
 import { loadGameData } from '@data/validators'
 import { startScenario } from '@engine/scenario'
 
 vi.mock('@capacitor/preferences', () => ({
   Preferences: { set: vi.fn(async () => {}), get: vi.fn(async () => ({ value: null })), remove: vi.fn(async () => {}) },
+}))
+const { impact } = vi.hoisted(() => ({ impact: vi.fn(async () => {}) }))
+vi.mock('@capacitor/haptics', () => ({
+  Haptics: { impact, notification: vi.fn(async () => {}) },
+  ImpactStyle: { Heavy: 'HEAVY', Medium: 'MEDIUM', Light: 'LIGHT' },
+  NotificationType: { Success: 'SUCCESS', Warning: 'WARNING' },
 }))
 vi.mock('@canvas/TrackCanvas', () => ({ TrackCanvas: () => <div data-testid="track" /> }))
 
@@ -71,6 +78,26 @@ describe('chequered moment', () => {
     render(<RaceHUD />)
     expect(screen.getByText('RACE FINISHED')).toBeTruthy()
     expect(screen.queryByTestId('chequered-banner')).toBeNull()
+  })
+})
+
+describe('the flag haptic', () => {
+  beforeEach(() => { impact.mockClear(); useSettingsStore.setState({ hapticsEnabled: true }) })
+
+  it.each([[1, false, 'HEAVY'], [2, false, 'LIGHT'], [1, true, 'LIGHT']] as const)(
+    'P%i (retired %s): one %s impact per finish', (position, retired, style) => {
+      atTheFlag(position, retired)
+      const view = render(<RaceHUD watchOnly />)
+      act(() => atTheFlag(position, retired))
+      view.rerender(<RaceHUD watchOnly />)
+      expect(impact.mock.calls).toEqual([[{ style }]])
+    })
+
+  it('is silent with haptics off', () => {
+    useSettingsStore.setState({ hapticsEnabled: false })
+    atTheFlag(1)
+    render(<RaceHUD watchOnly />)
+    expect(impact).not.toHaveBeenCalled()
   })
 })
 
