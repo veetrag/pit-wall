@@ -92,7 +92,14 @@ const AUTOPILOT = '__none__'
  * with it, using the REAL config, from the handover onward.
  */
 export function startScenario(config: RaceConfig, startLap: number): { state: RaceState; rng: Rng } {
-  const { state, rng } = fastForwardTo({ ...config, playerDriverId: AUTOPILOT }, startLap)
+  const runUp: RaceConfig = { ...config, playerDriverId: AUTOPILOT }
+  // initRace cannot tell which car is the player's under autopilot, so the
+  // player's pin (never applied to them) has to be dropped here.
+  if (config.driverStrategyOverrides) {
+    const { [config.playerDriverId]: _, ...rivals } = config.driverStrategyOverrides
+    runUp.driverStrategyOverrides = rivals
+  }
+  const { state, rng } = fastForwardTo(runUp, startLap)
   return {
     state: {
       ...state,
