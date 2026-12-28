@@ -202,20 +202,33 @@ function FinishBanner() {
   )
 }
 
+function playerFinish(s: ReturnType<typeof useRaceStore.getState>): string {
+  const p = s.raceState?.cars.find(c => c.isPlayer)
+  return p && !p.retired ? `P${p.position}` : 'DNF'
+}
+
+/**
+ * The flag, spoken. A live region only announces text that changes inside it,
+ * so this is mounted for the whole First Call race and filled at the finish.
+ */
+function FlagStatus() {
+  const said = useRaceStore(s => s.phase === 'finished'
+    ? `Chequered flag. ${playerFinish(s) === 'DNF' ? 'You did not finish.' : `You finished ${playerFinish(s)}.`}`
+    : '')
+  return <span role="status" data-testid="flag-status" style={VISUALLY_HIDDEN}>{said}</span>
+}
+
 /**
  * First Call's flag (2.5 polish P5): a beat to read where you finished, over the
  * frozen race, before the result screen takes it.
  */
 function ChequeredBanner() {
   const reduced = useReducedMotion()
-  const finish = useRaceStore(s => {
-    const p = s.raceState?.cars.find(c => c.isPlayer)
-    return p && !p.retired ? `P${p.position}` : 'DNF'
-  })
+  const finish = useRaceStore(playerFinish)
   return (
     <motion.div
       {...snapIn(reduced)}
-      role="status" data-testid="chequered-banner" className="slant-lg"
+      data-testid="chequered-banner" className="slant-lg"
       style={{
         position: 'absolute', top: 'calc(var(--safe-top) + 104px)', left: 8, right: 8, zIndex: 50,
         background: 'var(--white)', color: 'var(--ink)', textAlign: 'center', padding: '12px 0',
@@ -228,6 +241,10 @@ function ChequeredBanner() {
     </motion.div>
   )
 }
+
+const VISUALLY_HIDDEN = {
+  position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap',
+} as const
 
 const CHEQUERS = {
   display: 'block', height: 12,
@@ -366,6 +383,7 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)', boxSizing: 'border-box', background: 'var(--ink)', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}
           >
             {phase === 'finished' && (watchOnly ? <ChequeredBanner /> : <FinishBanner />)}
+            {watchOnly && <FlagStatus />}
             {phase === 'starting' && <StartLights />}
 
             {/* Status bar: circuit · lap · speed controls */}

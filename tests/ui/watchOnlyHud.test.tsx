@@ -1,6 +1,6 @@
 // The watch-only HUD (First Call): room on short phones, and the flag moment (2.5 polish P1, P5).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { RaceHUD } from '@ui/RaceHUD'
 import { useRaceStore } from '@state/raceStore'
 import { useSeasonStore } from '@state/seasonStore'
@@ -44,6 +44,19 @@ describe('chequered moment', () => {
     atTheFlag(1)
     render(<RaceHUD watchOnly />)
     expect(screen.getByRole('meter', { name: /tyre wear/i })).toBeTruthy()
+  })
+
+  it('announces into a status region that was there before the flag', () => {
+    useRaceStore.setState({ phase: 'racing', config, raceState: BASE, hudAlerts: [] })
+    render(<RaceHUD watchOnly />)
+    const region = screen.getByTestId('flag-status')
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    act(() => atTheFlag(1))
+    expect(screen.getByTestId('flag-status')).toBe(region)
+    expect(region.textContent).toBe('Chequered flag. You finished P1.')
+    // The banner is the picture of it: not a second announcement.
+    expect(screen.getByTestId('chequered-banner').getAttribute('role')).toBeNull()
   })
 
   it('a retirement reads DNF', () => {
