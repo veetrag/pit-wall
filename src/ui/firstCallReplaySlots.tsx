@@ -23,5 +23,7 @@ export function firstCallReplaySlots(leadIn: FirstCallFutures['leadIn'], yours: 
       <FirstCallGapChart yours={yours} other={other} leadIn={leadIn} playhead={frame.lap + frame.sector / 3} />
     ),
     cardNote: rivalNote,
+    // Two opposite-looking numbers on one card confuse a newcomer.
+    hideCarGap: true,
   }
 }

@@ -71,6 +71,24 @@ describe('ReplayScreen (2.4 §5.4)', () => {
     expect(useReplayStore.getState().slots).toBeNull()
   })
 
+  it('shows the ghost-vs-you delta, unless a prepared replay turns it off', () => {
+    render(<ReplayScreen />)
+    const i = data.real.length - 4
+    const ghost = () => screen.getByRole('group', { name: 'Other call' }).textContent
+    const DELTA = /\d\.\ds (ahead|behind)|level/
+    act(() => { useReplayStore.getState().seek(i) })
+    expect(ghost()).toMatch(DELTA) // a judged race
+    const prepared = (hideCarGap: boolean) => act(() => {
+      useReplayStore.getState().openPrepared(data, { you: 'A', ghost: 'B' }, job.config, { hideCarGap, cardNote: () => 'NOTE' })
+      useReplayStore.getState().seek(i)
+    })
+    prepared(false)
+    expect(ghost()).toMatch(DELTA)
+    prepared(true)
+    expect(ghost()).not.toMatch(DELTA)
+    expect(ghost()).toContain('NOTE')
+  })
+
   it('✕ closes', () => {
     render(<ReplayScreen />)
     fireEvent.click(screen.getByRole('button', { name: 'Close replay' }))

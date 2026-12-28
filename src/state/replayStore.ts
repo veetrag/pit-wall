@@ -55,6 +55,8 @@ export interface ReplaySlots {
   Panel?: ComponentType<{ frame: RaceState }>
   /** One more line on each car's card, read from that car's race at this frame. */
   cardNote?: (frame: RaceState) => string | null
+  /** Drops the other car's delta to yours, where the card note is the one gap to read. */
+  hideCarGap?: boolean
 }
 
 interface ReplayStore {

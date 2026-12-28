@@ -204,6 +204,14 @@ describe('the First Call replay: the empty middle', () => {
     }
   })
 
+  it('the other card carries one reading only, the gap to Rossi', () => {
+    const replay = watch()
+    seek(useReplayStore.getState().data!.real.length - 1)
+    const text = replay.getByRole('group', { name: 'Other call' }).textContent!
+    expect(text.match(/ahead|behind|level/g)).toHaveLength(1)
+    expect(text).toMatch(/ROSSI \d+\.\d s (ahead|behind)/)
+  })
+
   it('reduced motion: no draw-in, and the playhead jumps', async () => {
     useSettingsStore.setState({ reducedMotion: true })
     const chart = watch().getByRole('img', { name: /gap to Rossi/i })

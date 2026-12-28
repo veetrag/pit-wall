@@ -105,7 +105,7 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
   const lap = Math.min(real.lap + 1, real.totalLaps)
   // A car already out at the take-control lap has nothing to hand over.
   const handover = data.real[3 * (data.branchLap - 1) - data.startStep]?.cars.find(c => c.isPlayer)
-  const gap = you.retired || ghost.retired ? undefined : gapText(ghost.raceTime - you.raceTime)
+  const gap = slots?.hideCarGap || you.retired || ghost.retired ? undefined : gapText(ghost.raceTime - you.raceTime)
   // A prepared replay (no request) names its own cars.
   const titles = req
     ? { you: `YOU · ${describeCall(req.call)}`, ghost: ghostLabel(req) }
