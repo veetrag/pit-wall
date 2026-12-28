@@ -9,7 +9,7 @@ import { useCareerStore } from '@state/careerStore'
 import { BADGES, earnedBadges } from '@state/badges'
 import { useSettingsStore } from '@state/settingsStore'
 import { loadGameData } from '@data/validators'
-import { atStake, neighbours, gapLabel, type Neighbour } from './atStake'
+import { atStake, championshipPosition, neighbours, gapLabel, type Neighbour } from './atStake'
 import { DailyCard } from './DailyCard'
 import { HelmetAvatar } from './HelmetAvatar'
 import { KitButton, Pill, TraitPills, ProgressStrip, circuitTraitIds, HeroBand, CarArt, liveryOf, snapIn, useReducedMotion, ScreenFrame } from '@ui/kit'
@@ -157,6 +157,8 @@ export function MainMenu() {
   const rivals = saved ? neighbours(standings, playerId, surname) : null
   const traitCircuit = saved?.selectedCircuitId ?? calendarId ?? ''
   const sprint = saved ? isSprintRound(saved.raceIndex) : false
+  // The save resumes to the championship screen: there is no next round to sell.
+  const seasonOver = saved?.resumePhase === 'championship'
 
   let i = 0
   const next = () => snapIn(reduced, i++)
@@ -190,7 +192,19 @@ export function MainMenu() {
                 primary={saved ? INK : livery.primary} accent={saved ? carAccent : livery.accent}
                 label={`${team?.name ?? 'Apex Racing'} car`} />
               <div style={CARD_BODY}>
-                {saved ? (
+                {saved && seasonOver ? (
+                  <>
+                    <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, letterSpacing: 1.5, color: 'var(--lilac)' }}>
+                      SEASON COMPLETE
+                    </span>
+                    <span style={{ ...HEADLINE, fontVariantNumeric: 'tabular-nums' }}>P{championshipPosition(standings, playerId)}</span>
+                    <ProgressStrip total={total} done={total} />
+                    <span style={{ ...LINE, fontSize: 13, color: 'var(--lilac-dim)', marginBottom: 6 }}>Final championship position</span>
+                    <KitButton variant="primary" size="lg" style={{ width: '100%' }} onClick={() => resumeSeason(saved)}>
+                      CONTINUE SEASON
+                    </KitButton>
+                  </>
+                ) : saved ? (
                   <>
                     <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, letterSpacing: 1.5, color: 'var(--lilac)' }}>
                       ROUND {saved.raceIndex + 1} OF {total}{saved.resultPending ? ' · RESULT WAITING' : ''}

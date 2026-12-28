@@ -97,6 +97,16 @@ describe('home screen as a headquarters (2.5 §5.7)', () => {
     expect(await screen.findByText('FINAL ROUND')).toBeTruthy()
   })
 
+  it.each([11, 12])('a finished season (raceIndex %s) reads SEASON COMPLETE and your position (R16)', async raceIndex => {
+    save({ resumePhase: 'championship', raceIndex })
+    render(<MainMenu />)
+    expect(await screen.findByText('SEASON COMPLETE')).toBeTruthy()
+    expect(screen.getByText('P2')).toBeTruthy()
+    expect(frame().textContent).not.toMatch(/FINAL ROUND|ROUND \d+ OF|rounds left/i)
+    fireEvent.click(button(/CONTINUE SEASON/))
+    expect(useSeasonStore.getState().phase).toBe('championship')
+  })
+
   it('rival strip shows the cars directly ahead and behind, with arrows', async () => {
     save()
     render(<MainMenu />)
