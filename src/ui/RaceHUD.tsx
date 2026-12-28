@@ -386,7 +386,7 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
               <TimingTower />
             </div>
 
-            {live && (
+            {(live || (watchOnly && phase === 'finished')) && (
               <div style={{ flexShrink: 0, margin: watchOnly ? '6px 8px 10px' : '6px 8px 0' }}>
                 <TelemetryZone />
               </div>

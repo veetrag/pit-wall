@@ -59,7 +59,7 @@ describe('DuelStrip', () => {
     expect(text()).toContain('ROSSI 1.2 s ahead')
     expect(text()).toContain('1 LAP TO GO')
     set(at(-1.2, { lap: BASE.totalLaps }))
-    expect(text()).toContain('CHEQUERED FLAG')
+    expect(text()).toContain('RACE OVER')
   })
 
   it('is not there on the briefing', () => {

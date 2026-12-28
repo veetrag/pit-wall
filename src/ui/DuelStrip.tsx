@@ -86,7 +86,7 @@ function Strip({ call, surname, gap, out, lapsToGo }: {
       <div style={{ position: 'relative', minWidth: 0 }}>
         <div style={{ ...BIG, fontSize: 18, whiteSpace: 'nowrap' }}>{`THE CALL · ${call}`}</div>
         <div style={{ ...SMALL, marginTop: 3, color: battle ? 'var(--white)' : 'var(--lilac-dim)' }}>
-          {lapsToGo > 0 ? `${lapsToGo} ${lapsToGo === 1 ? 'LAP' : 'LAPS'} TO GO` : 'CHEQUERED FLAG'}
+          {lapsToGo > 0 ? `${lapsToGo} ${lapsToGo === 1 ? 'LAP' : 'LAPS'} TO GO` : 'RACE OVER'}
         </div>
       </div>
       <div style={{ position: 'relative', display: 'flex', alignItems: 'baseline', gap: 5, whiteSpace: 'nowrap', color: 'var(--lilac)', fontWeight: 800, fontSize: 13 }}>

@@ -6,7 +6,8 @@ import { firstCallRival } from './firstCallRival'
 
 const W = 328
 const H = 120
-const PAD = { left: 6, right: 8, top: 16, bottom: 28 }
+// The left gutter holds LEAD / BEHIND, so no line can ever run through them.
+const PAD = { left: 58, right: 8, top: 12, bottom: 28 }
 const TEXT = { fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 10, letterSpacing: 1, fill: 'var(--lilac-dim)' } as const
 
 export interface ChartSide { future: FirstCallFuture; label: string; did: string }
@@ -25,9 +26,9 @@ export function FirstCallGapChart({ yours, other }: { yours: ChartSide; other: C
 
   const first = Math.min(...all.map(p => p.lap))
   const last = yours.future.frames[0]!.totalLaps
-  // A second of room either side of the zero line, however one-sided the race was.
+  // Room below the zero line however one-sided the race was, for BEHIND.
   const hi = Math.max(1, ...all.map(p => p.gap))
-  const lo = Math.min(-1, ...all.map(p => p.gap))
+  const lo = Math.min(-1, -hi / 4, ...all.map(p => p.gap))
   const x = (lap: number) => PAD.left + ((lap - first) / Math.max(1, last - first)) * (W - PAD.left - PAD.right)
   const y = (gap: number) => PAD.top + ((hi - gap) / (hi - lo)) * (H - PAD.top - PAD.bottom)
   const path = (s: readonly GapPoint[]) => s.map((p, i) => `${i ? 'L' : 'M'}${x(p.lap).toFixed(1)} ${y(p.gap).toFixed(1)}`).join(' ')
@@ -54,9 +55,9 @@ export function FirstCallGapChart({ yours, other }: { yours: ChartSide; other: C
         transition={{ duration: 0.6, delay: 0.3, ease: EASE }}
       >
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={name} style={{ display: 'block' }}>
-          <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="var(--dusk)" strokeWidth={2} />
-          <text x={W - PAD.right} y={y(0) - 5} textAnchor="end" style={TEXT}>▲ LEAD</text>
-          <text x={PAD.left} y={y(0) + 13} style={TEXT}>▼ BEHIND</text>
+          <line x1={0} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="var(--dusk)" strokeWidth={2} />
+          <text x={2} y={y(0) - 6} style={TEXT}>▲ LEAD</text>
+          <text x={2} y={y(0) + 14} style={TEXT}>▼ BEHIND</text>
           <path data-line="other" d={path(theirs)} fill="none" stroke="var(--lilac-dim)" strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />
           <path data-line="yours" d={path(mine)} fill="none" stroke="var(--volt)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
           {caught.map(c => (

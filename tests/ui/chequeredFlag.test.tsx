@@ -40,6 +40,12 @@ describe('chequered moment', () => {
     expect(screen.getByTestId('lap-counter').textContent).toBe(`L${BASE.totalLaps}/${BASE.totalLaps}`)
   })
 
+  it('keeps the telemetry panel, so the frozen screen does not collapse', () => {
+    atTheFlag(1)
+    render(<RaceHUD watchOnly />)
+    expect(screen.getByRole('meter', { name: /tyre wear/i })).toBeTruthy()
+  })
+
   it('a retirement reads DNF', () => {
     atTheFlag(20, true)
     render(<RaceHUD watchOnly />)
