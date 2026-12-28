@@ -1,9 +1,10 @@
 import { create } from 'zustand'
-import { CIRCUIT_ORDER } from './raceStore'
+import { CIRCUIT_ORDER, useRaceStore } from './raceStore'
+import { useFirstCallStore, type FirstCallOrigin } from './firstCallStore'
 import { buildRaceConfig, isFirstCareerRace } from './buildRaceConfig'
 import { runQualifying, qualifyingRng, type Compound, type PaceMode, type PitStop, type QualifyingCall, type QualifyingResult } from '@engine/index'
 import type { Wing } from '@engine/setup'
-import type { Difficulty } from './settingsStore'
+import { useSettingsStore, type Difficulty } from './settingsStore'
 import { loadGameData } from '@data/validators'
 import { useCareerStore, escalateRivals, previewRaceBadges, type RaceRecordInput, type SprintRecordInput, type StintFacts } from './careerStore'
 import { isSprintRound, sprintPointsFor } from './sprint'
@@ -13,7 +14,7 @@ import { seasonOffer } from './teamOffers'
 import type { PlayerCall } from '@engine/playerCalls'
 import type { RaceRecipe } from './raceRecipe'
 
-export type SeasonPhase = 'menu' | 'grid' | 'team_select' | 'driver_select' | 'development' | 'race_setup' | 'qualifying' | 'racing' | 'result' | 'championship' | 'how_to_play' | 'settings' | 'scenario_select' | 'scenario_racing' | 'scenario_result' | 'career' | 'sprint_setup' | 'sprint_racing' | 'sprint_result' | 'career_stats' | 'new_team_driver' | 'rerun_racing' | 'rerun_result'
+export type SeasonPhase = 'menu' | 'grid' | 'team_select' | 'driver_select' | 'development' | 'race_setup' | 'qualifying' | 'racing' | 'result' | 'championship' | 'how_to_play' | 'settings' | 'scenario_select' | 'scenario_racing' | 'scenario_result' | 'career' | 'sprint_setup' | 'sprint_racing' | 'sprint_result' | 'career_stats' | 'new_team_driver' | 'rerun_racing' | 'rerun_result' | 'first_call' | 'first_call_racing' | 'first_call_result'
 
 // Type-only on purpose: seasonPersistence imports THIS module at runtime to
 // subscribe to the store, so a value import here would close a cycle.
@@ -289,6 +290,13 @@ interface SeasonStore {
   startScenarioPhase: () => void
   toScenarioResult: () => void
   backToMenu: () => void
+  /** First Call (spec 2.5 §5.2, §5.6). Never saved, and touches no season. */
+  startFirstCall: (origin: FirstCallOrigin) => void
+  /** Back to where it was opened from; a skip at launch is remembered. */
+  skipFirstCall: () => void
+  toFirstCallRacing: () => void
+  toFirstCallResult: () => void
+  leaveFirstCall: (to: 'menu' | 'scenario_select') => void
   backToTeamSelect: () => void
   backToDriverSelect: () => void
   /**
@@ -696,6 +704,25 @@ export const useSeasonStore = create<SeasonStore>((set, get) => {
   startScenarioPhase() { set({ phase: 'scenario_racing' }) },
   toScenarioResult() { set({ phase: 'scenario_result' }) },
   backToMenu() { set({ phase: 'menu' }) },
+  startFirstCall(origin) {
+    useFirstCallStore.getState().begin(origin)
+    set({ phase: 'first_call' })
+  },
+  skipFirstCall() {
+    const { origin } = useFirstCallStore.getState()
+    if (origin === 'launch') useSettingsStore.getState().setFirstCall('skipped')
+    get().leaveFirstCall(origin === 'scenarios' ? 'scenario_select' : 'menu')
+  },
+  toFirstCallRacing() { set({ phase: 'first_call_racing' }) },
+  toFirstCallResult() {
+    useSettingsStore.getState().setFirstCall('played')
+    set({ phase: 'first_call_result' })
+  },
+  leaveFirstCall(to) {
+    useFirstCallStore.getState().clear()
+    useRaceStore.getState().resetRace()
+    set({ phase: to })
+  },
   backToTeamSelect() { set({ phase: 'team_select', playerDriverId: null }) },
   backToDriverSelect() { set({ phase: 'driver_select' }) },
   backFromRaceSetup() {

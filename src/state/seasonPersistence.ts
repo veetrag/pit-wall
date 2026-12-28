@@ -97,6 +97,8 @@ const RESUME_PHASE: Record<SeasonPhase, ResumePhase | null> = {
   // the real result it was started from -- exactly as it was. playerDriverId
   // is still set, so the autosave does not clear it either.
   rerun_racing: null, rerun_result: null,
+  // First Call (spec 2.5 §5.6) is not part of a season.
+  first_call: null, first_call_racing: null, first_call_result: null,
 }
 
 const StandingSchema = z.object({ driverId: z.string(), points: z.number() })

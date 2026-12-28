@@ -48,6 +48,11 @@ export function useAndroidBackButton() {
         case 'sprint_setup':
           return
 
+        case 'first_call':
+        case 'first_call_racing':
+        case 'first_call_result':
+          return
+
         case 'grid':
           s.exitGrid()
           return
