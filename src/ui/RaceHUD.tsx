@@ -332,7 +332,7 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
 
             {/* HUD alert slot — collapsed when there is nothing to say */}
             {live && !watchOnly && <RadioRequest />}
-            {live && <HudAlert />}
+            {live && <HudAlert watchOnly={watchOnly} />}
 
             {/* Neutral broadcast ticker — factual events, any car */}
             {live && <CommentaryTicker />}

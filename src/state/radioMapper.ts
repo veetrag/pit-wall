@@ -57,8 +57,15 @@ const RADIO_COOLDOWN_MS = 2000
 let lastPriority = 0
 let lastReplaceKey: string | undefined
 
+/**
+ * The triggers whose lines ask the player to act (box, change pace, change
+ * tyre). A screen with no controls drops these; everything else is information.
+ */
+const ADVICE_TRIGGERS: ReadonlySet<string> = new Set(['tyre_cliff', 'vsc_box', 'gap_closing', 'tyres_hot', 'wet_spin'])
+export const radioAdvises = (trigger: string): boolean => ADVICE_TRIGGERS.has(trigger)
+
 /** Pushes a radio line. `replaceKey` marks lines that supersede one another. */
-export type RadioPushFn = (msg: string, severity: 'info' | 'caution' | 'urgent', replaceKey?: string) => void
+export type RadioPushFn = (msg: string, severity: 'info' | 'caution' | 'urgent', replaceKey?: string, advice?: boolean) => void
 
 /** Key for lines that state the player's position: a newer one replaces an older one. */
 export const POSITION_KEY = 'position'
@@ -82,7 +89,8 @@ function tryPush(
   lastReplaceKey = replaceKey
   const severity: 'info' | 'caution' | 'urgent' =
     priority === 2 ? 'urgent' : priority === 1 ? 'caution' : 'info'
-  pushFn(line, severity, replaceKey)
+  if (radioAdvises(trigger)) pushFn(line, severity, replaceKey, true)
+  else pushFn(line, severity, replaceKey)
   return true
 }
 

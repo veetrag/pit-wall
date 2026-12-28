@@ -304,9 +304,9 @@ export const useRaceStore = create<RaceStore>((set, get) => ({
     const chargedLoss = autoStopped ? autoLoss : get().pitLaneLoss
     const stillInPit = autoStopped || (playerInPit && playerNow < pitEndTime + chargedLoss)
 
-    const nextRadio = processRadioTick(nextState, config, radioState, (msg, severity, replaceKey) => {
+    const nextRadio = processRadioTick(nextState, config, radioState, (msg, severity, replaceKey, advice) => {
       const id = `alert-${++alertCounter}`
-      set(s => ({ hudAlerts: upsertAlert(s.hudAlerts, { id, severity, category: 'RADIO', message: msg, icon: '📻', ...(replaceKey ? { replaceKey } : {}) }) }))
+      set(s => ({ hudAlerts: upsertAlert(s.hudAlerts, { id, severity, category: 'RADIO', message: msg, icon: '📻', ...(replaceKey ? { replaceKey } : {}), ...(advice ? { advice } : {}) }) }))
     })
 
     // Driver radio requests (spec 1.6 §2). A plan stop answers a pending box
@@ -365,7 +365,7 @@ export const useRaceStore = create<RaceStore>((set, get) => ({
       const id = `alert-${++alertCounter}`
       set(s => ({
         pitPanelOpen: false,
-        hudAlerts: [...s.hudAlerts, { id, severity: 'caution' as const, category: 'RADIO', message: 'Red flag — choose your restart tyre.', icon: '📻' }],
+        hudAlerts: [...s.hudAlerts, { id, severity: 'caution' as const, category: 'RADIO', message: 'Red flag — choose your restart tyre.', icon: '📻', advice: true }],
       }))
       get().closePitPanel()   // releases a held plan stop with it
       return
