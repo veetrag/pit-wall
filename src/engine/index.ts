@@ -40,6 +40,8 @@ export { isFinished, simulate, replay, judgeCalls, pickBetter, futureSeed, playe
 export type { PlayerStop, WhatIfEdit, WhatIfResult } from './debrief'
 export { buildReplay, replayLaps } from './replayRun'
 export type { ReplayRequest, ReplayData } from './replayRun'
+export { computeFirstCallFutures, firstCallBriefing, firstCallReplayData, FIRST_CALL_BOX_COMPOUND } from './firstCall'
+export type { FirstCallChoice, FirstCallFuture, FirstCallFutures, FirstCallBriefing } from './firstCall'
 export type { JudgedCall, Alternative, OptionOutcome, CallVerdict, DebriefResult, DecisionQuality, LuckOutcome, VerdictCause } from './types'
 export { typicalFinish, classifyOutcome, findCause, optionSwing, pickLead } from './verdicts'
 export type { CauseInput } from './verdicts'
