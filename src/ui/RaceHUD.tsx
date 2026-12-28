@@ -337,10 +337,12 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
   useTutorialMarks()
   useNewTutorialMarks()
   const live = phase === 'racing' || phase === 'starting' || phase === 'red_flag'
-  // On a short phone the duel strip and a radio banner cut the player's tower
-  // row in half; the ticker is the line the watcher can do without.
+  // On a short phone the duel strip and a radio banner leave the tower about
+  // three rows: watch-only drops the ticker and centres the player in three,
+  // or their own row is the one cut off.
   const short = useShortViewport()
-  const ticker = live && !(watchOnly && short)
+  const cramped = watchOnly && short
+  const ticker = live && !cramped
 
   return (
     <ScreenFrame label="Race">
@@ -388,7 +390,7 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
             {live && <StewardToast />}
 
             <div style={{ flex: 1, overflow: 'hidden', margin: '8px 8px 0', minHeight: 0 }}>
-              <TimingTower />
+              <TimingTower maxRows={cramped ? 3 : undefined} />
             </div>
 
             {(live || (watchOnly && phase === 'finished')) && (

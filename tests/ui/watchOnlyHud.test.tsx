@@ -74,6 +74,16 @@ describe('short phones', () => {
     expect(ticker()).toBeNull()
   })
 
+  it('watch-only shows three tower rows with you in the middle, even after a stop drops you down the order', () => {
+    short(true)
+    const cars = BASE.cars.map((c, i) => c.isPlayer ? { ...c, raceTime: BASE.cars[i]!.raceTime + 20 } : c)
+    useRaceStore.setState({ raceState: { ...BASE, cars } })
+    render(<RaceHUD watchOnly />)
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-tower-row]')]
+    expect(rows).toHaveLength(3)
+    expect(rows[1]!.style.background).toContain('--volt')
+  })
+
   it.each([[true, false], [false, true]])('keeps it otherwise (short %s, watch-only %s)', (isShort, watchOnly) => {
     short(isShort)
     render(<RaceHUD watchOnly={watchOnly} />)
