@@ -1,10 +1,10 @@
 import type { CarState, Compound, RaceConfig, RaceState } from './types'
 import { initRace, stepSector } from './race'
-import { createRng } from './rng'
+import { createRng, type Rng } from './rng'
 import { autopilotConfig, handOver, startScenario } from './scenario'
 import { simulate } from './debrief'
 import type { PlayerCall } from './playerCalls'
-import { finishPosition, lapRecorder, toFrame, type ReplayData } from './replayRun'
+import { finishPosition, toFrame, type ReplayData } from './replayRun'
 
 /**
  * First Call (spec 2.5 §5.5): a new player makes one call at a scenario
@@ -34,8 +34,8 @@ export interface FirstCallFutures {
   stay: FirstCallFuture
   box: FirstCallFuture
   startStep: number
-  /** The player's positions before the handover, shared by both: ReplayData.ghostLapPositions' [0..startLap]. */
-  runUpLapPositions: number[]
+  /** The frames of the two laps before the handover, shared by both: the replay starts there (§5.4). */
+  leadIn: RaceState[]
 }
 
 export interface FirstCallBriefing {
@@ -56,6 +56,7 @@ export interface FirstCallBriefing {
 export const FIRST_CALL_BOX_COMPOUND: Compound = 'S'
 
 const CLOSING_LAPS = 3
+const LEAD_IN_LAPS = 2
 
 function car(state: Readonly<RaceState>, driverId: string): CarState {
   const c = state.cars.find(x => x.driverId === driverId)
@@ -66,13 +67,14 @@ function car(state: Readonly<RaceState>, driverId: string): CarState {
 /**
  * startScenario's run-up, seen step by step: `observe` gets the grid and the
  * state after every step, with the player's car already marked as theirs.
- * Returns the last one, which is startScenario's handover state.
+ * Returns the last one, which is startScenario's handover state. Pass an `rng`
+ * (fresh, on the config's seed) to keep stepping from there, as startScenario's.
  */
 export function observedRunUp(
   config: RaceConfig, startLap: number, observe: (state: RaceState) => void,
+  rng: Rng = createRng(config.seed),
 ): RaceState {
   const runUp = autopilotConfig(config)
-  const rng = createRng(runUp.seed)
   let state = initRace(runUp)
   let seen = handOver(state, config.playerDriverId)
   observe(seen)
@@ -84,11 +86,13 @@ export function observedRunUp(
   return seen
 }
 
-function runFuture(config: RaceConfig, startLap: number, choice: FirstCallChoice): FirstCallFuture {
+/** `handover` is this future's own: its rng is live and gets consumed. */
+function runFuture(
+  config: RaceConfig, startLap: number, choice: FirstCallChoice, handover: { state: RaceState; rng: Rng },
+): FirstCallFuture {
   const id = config.playerDriverId
   const startStep = 3 * startLap
-  // Afresh for each future: the rng is live and each one consumes it.
-  const { state, rng } = startScenario(config, startLap)
+  const { state, rng } = handover
   const calls: PlayerCall[] = choice === 'box' ? [{ step: startStep, kind: 'pit', compound: FIRST_CALL_BOX_COMPOUND }] : []
 
   const frames = [toFrame(state)]
@@ -117,14 +121,18 @@ function runFuture(config: RaceConfig, startLap: number, choice: FirstCallChoice
 }
 
 export function computeFirstCallFutures(config: RaceConfig, startLap: number): FirstCallFutures {
-  const grid = car(initRace(config), config.playerDriverId)
-  const laps = lapRecorder([grid.position], false)
-  observedRunUp(config, startLap, s => { if (s.lap > 0) laps.observe(s) })
+  // Two run-ups, one rng each: the watched one also feeds STAY OUT.
+  const rng = createRng(config.seed)
+  const recent: RaceState[] = []
+  const state = observedRunUp(config, startLap, s => {
+    recent.push(toFrame(s))
+    if (recent.length > 3 * LEAD_IN_LAPS + 1) recent.shift()
+  }, rng)
   return {
-    stay: runFuture(config, startLap, 'stay'),
-    box: runFuture(config, startLap, 'box'),
+    stay: runFuture(config, startLap, 'stay', { state, rng }),
+    box: runFuture(config, startLap, 'box', startScenario(config, startLap)),
     startStep: 3 * startLap,
-    runUpLapPositions: laps.positions,
+    leadIn: recent.slice(0, -1), // the last one is the handover, each future's frames[0]
   }
 }
 
@@ -151,21 +159,21 @@ export function firstCallBriefing(config: RaceConfig, startLap: number, rivalId:
   }
 }
 
-/** real = the chosen future, ghost = the other; they part at the handover. */
+/**
+ * real = the chosen future, ghost = the other. Both start two laps before the
+ * branch, like a What If replay, and part at the handover.
+ */
 export function firstCallReplayData(f: FirstCallFutures, chosen: FirstCallChoice): ReplayData {
   const real = f[chosen]
   const ghost = f[chosen === 'stay' ? 'box' : 'stay']
   const startLap = f.startStep / 3
-  // A player already retired at the handover records nothing more.
-  const laps = lapRecorder(f.runUpLapPositions, ghost.frames[0]!.cars.some(c => c.isPlayer && c.retired))
-  for (const frame of ghost.frames.slice(1)) laps.observe(frame)
   return {
-    startStep: f.startStep,
+    startStep: f.startStep - f.leadIn.length,
     branchLap: startLap + 1,
     takeControlLap: startLap, // unused: TAKE CONTROL is hidden in First Call
-    real: real.frames,
-    ghost: ghost.frames,
-    ghostLapPositions: laps.positions,
+    real: [...f.leadIn, ...real.frames],
+    ghost: [...f.leadIn, ...ghost.frames],
+    ghostLapPositions: [], // only the lap chart reads it, and a prepared replay has none
     realFinish: real.finish,
     ghostFinish: ghost.finish,
   }

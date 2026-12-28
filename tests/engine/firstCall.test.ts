@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   computeFirstCallFutures, firstCallBriefing, firstCallReplayData, observedRunUp,
   type FirstCallFuture,
 } from '@engine/firstCall'
-import { initRace } from '@engine/race'
 import { startScenario } from '@engine/scenario'
+import * as raceModule from '@engine/race'
+import { initRace } from '@engine/race'
 import type { RaceState } from '@engine/types'
 import { buildScenarioConfig } from '@state/buildRaceConfig'
 
@@ -83,6 +84,14 @@ describe('computeFirstCallFutures (2.5 §5.5)', () => {
     expect(led.stay.lostLeadLap, 'premise: staying out holds it for a while').toBeGreaterThan(LAP + 1)
   })
 
+  it('runs the race up to the handover twice, no more (R14)', () => {
+    const spy = vi.spyOn(raceModule, 'initRace')
+    try {
+      computeFirstCallFutures(config(), LAP)
+      expect(spy).toHaveBeenCalledTimes(2)
+    } finally { spy.mockRestore() }
+  })
+
   it('completes within 500 ms', () => {
     const t0 = performance.now()
     computeFirstCallFutures(config(), LAP)
@@ -103,28 +112,35 @@ describe('observedRunUp (R4)', () => {
 })
 
 describe('firstCallReplayData', () => {
-  it('real is the chosen future, ghost the other, branching at the handover', () => {
+  /** The run-up states of the two laps before the handover, as frames. */
+  const leadIn = () => {
+    const seen: RaceState[] = []
+    observedRunUp(config(), LAP, s => seen.push({ ...s, sectorResults: [] }))
+    return seen.slice(-7, -1)
+  }
+
+  it('starts two laps before the branch and parts at the handover (R13)', () => {
     const data = firstCallReplayData(futures, 'box')
-    expect(data.real).toBe(futures.box.frames)
-    expect(data.ghost).toBe(futures.stay.frames)
     expect(data).toMatchObject({
-      startStep: 120, branchLap: 41, takeControlLap: 40,
+      startStep: 3 * (LAP - 2), branchLap: LAP + 1, takeControlLap: LAP,
       realFinish: futures.box.finish, ghostFinish: futures.stay.finish,
     })
+    expect(data.real).toEqual([...leadIn(), ...futures.box.frames])
+    expect(data.ghost).toEqual([...leadIn(), ...futures.stay.frames])
+    expect(data.real).toHaveLength(6 + futures.box.frames.length)
+    expect(data.ghost).toHaveLength(6 + futures.stay.frames.length)
+    // Index 6 is the handover: the last frame the two share.
+    expect(data.real.slice(0, 7)).toEqual(data.ghost.slice(0, 7))
+    expect(data.real[7]).not.toEqual(data.ghost[7])
+    expect(3 * (data.branchLap - 1) - data.startStep).toBe(6)
+
     const other = firstCallReplayData(futures, 'stay')
-    expect(other.real).toBe(futures.stay.frames)
-    expect(other.ghost).toBe(futures.box.frames)
+    expect(other.real).toEqual(data.ghost)
+    expect(other.ghost).toEqual(data.real)
   })
 
-  it('ghostLapPositions runs from the grid through the handover to the flag', () => {
-    const atLap: number[] = [me(initRace(config())).position]
-    observedRunUp(config(), LAP, s => { if (s.sector === 0 && s.lap > 0) atLap[s.lap] = me(s).position })
-    for (const s of futures.stay.frames) if (s.sector === 0) atLap[s.lap] = me(s).position
-
-    const data = firstCallReplayData(futures, 'box')
-    expect(data.ghostLapPositions).toEqual(atLap)
-    expect(data.ghostLapPositions).toHaveLength(flag(futures.stay).totalLaps + 1)
-    expect(data.ghostLapPositions[LAP]).toBe(me(futures.stay.frames[0]!).position)
+  it('carries no lap chart: a prepared replay never draws one', () => {
+    expect(firstCallReplayData(futures, 'box').ghostLapPositions).toEqual([])
   })
 })
 
