@@ -1,0 +1,56 @@
+// The First Call's flag moment on the watch-only HUD (2.5 polish P5).
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { RaceHUD } from '@ui/RaceHUD'
+import { useRaceStore } from '@state/raceStore'
+import { useSeasonStore } from '@state/seasonStore'
+import { useFirstCallStore } from '@state/firstCallStore'
+import { buildScenarioConfig } from '@state/buildRaceConfig'
+import { loadGameData } from '@data/validators'
+import { startScenario } from '@engine/scenario'
+
+vi.mock('@capacitor/preferences', () => ({
+  Preferences: { set: vi.fn(async () => {}), get: vi.fn(async () => ({ value: null })), remove: vi.fn(async () => {}) },
+}))
+vi.mock('@canvas/TrackCanvas', () => ({ TrackCanvas: () => <div data-testid="track" /> }))
+
+const SPEC = loadGameData().firstCall
+const config = buildScenarioConfig(SPEC)
+const BASE = startScenario(config, SPEC.startLap).state
+
+function atTheFlag(position: number, retired = false) {
+  useRaceStore.setState({
+    phase: 'finished', config,
+    raceState: { ...BASE, lap: BASE.totalLaps, sector: 0, cars: BASE.cars.map(c => c.isPlayer ? { ...c, position, retired } : c) },
+  })
+}
+
+beforeEach(() => {
+  useSeasonStore.setState({ phase: 'first_call_racing' })
+  useFirstCallStore.setState({ choice: 'box' })
+})
+
+describe('chequered moment', () => {
+  it.each([[1, 'P1'], [2, 'P2']])('P%i reads from the live state', (position, label) => {
+    atTheFlag(position)
+    render(<RaceHUD watchOnly />)
+    expect(screen.getByTestId('chequered-banner').textContent).toBe(`CHEQUERED FLAG · ${label}`)
+    expect(screen.queryByText('RACE FINISHED')).toBeNull()
+    // The lap counter does not run past the race.
+    expect(screen.getByTestId('lap-counter').textContent).toBe(`L${BASE.totalLaps}/${BASE.totalLaps}`)
+  })
+
+  it('a retirement reads DNF', () => {
+    atTheFlag(20, true)
+    render(<RaceHUD watchOnly />)
+    expect(screen.getByTestId('chequered-banner').textContent).toBe('CHEQUERED FLAG · DNF')
+  })
+
+  it('normal races keep their own banner', () => {
+    useSeasonStore.setState({ phase: 'racing' })
+    atTheFlag(1)
+    render(<RaceHUD />)
+    expect(screen.getByText('RACE FINISHED')).toBeTruthy()
+    expect(screen.queryByTestId('chequered-banner')).toBeNull()
+  })
+})

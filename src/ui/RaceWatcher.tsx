@@ -37,6 +37,9 @@ export function summarise(raceState: RaceState, tyreChanges: readonly number[]):
   }
 }
 
+const FIRST_CALL_FLAG_MS = 1500
+const FIRST_CALL_EXIT_MS = 300
+
 export function RaceWatcher() {
   const racePhase = useRaceStore(s => s.phase)
   const raceState = useRaceStore(s => s.raceState)
@@ -129,13 +132,17 @@ export function RaceWatcher() {
     if (seasonPhase === 'first_call_racing' && appVisible) setSpeed(1)
   }, [seasonPhase, appVisible]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The flag: the result screen, and nothing recorded (2.5 §5.6).
+  // The flag: a beat on the finished race (the watch-only HUD's chequered
+  // banner), then the result screen. Nothing is recorded (2.5 §5.6).
   useEffect(() => {
     if (seasonPhase !== 'first_call_racing' || racePhase !== 'finished') return
     setSpeed(0)
     setIntervalOverride(null)
-    toFirstCallResult()
-    firstCallResetRef.current = setTimeout(() => { firstCallResetRef.current = null; resetRace() }, 1500)
+    firstCallResetRef.current = setTimeout(() => {
+      toFirstCallResult()
+      // The race outlives the HUD's exit; leaving the screen sooner clears this.
+      firstCallResetRef.current = setTimeout(() => { firstCallResetRef.current = null; resetRace() }, FIRST_CALL_EXIT_MS)
+    }, FIRST_CALL_FLAG_MS)
   }, [racePhase, seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

@@ -32,7 +32,7 @@ import { RedFlagCard } from './RedFlagCard'
 import { ScOutlook } from './ScOutlook'
 import { Component, type ReactNode } from 'react'
 import { useUiTap } from '@hooks/useUiTap'
-import { useReducedMotion, PRESS, ScreenFrame, HOLD_EXIT } from '@ui/kit'
+import { useReducedMotion, PRESS, ScreenFrame, HOLD_EXIT, snapIn } from '@ui/kit'
 
 class CanvasBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   constructor(props: { children: ReactNode }) { super(props); this.state = { error: null } }
@@ -100,6 +100,8 @@ export function StatusBar({ rerun = false, watchOnly = false }: { rerun?: boolea
   const phase = useRaceStore(s => s.phase)
 
   if (!raceState || phase === 'idle') return null
+  // First Call holds on the finished race, where lap + 1 is one past the end.
+  const lap = watchOnly ? Math.min(raceState.lap + 1, raceState.totalLaps) : raceState.lap + 1
 
   return (
     <div style={{
@@ -123,8 +125,8 @@ export function StatusBar({ rerun = false, watchOnly = false }: { rerun?: boolea
         }}>
           {/* Big Shoulders has no tabular figures (tnum is a no-op): a box sized
               to the total's digit count, reserved after the counter, keeps it from twitching each lap. */}
-          <span data-testid="lap-counter">L{raceState.lap + 1}<span style={{ color: 'var(--lilac-dim)' }}>/{raceState.totalLaps}</span></span>
-          <span data-testid="lap-reserve" aria-hidden="true" style={{ visibility: 'hidden' }}>{'0'.repeat(Math.max(0, String(raceState.totalLaps).length - String(raceState.lap + 1).length))}</span>
+          <span data-testid="lap-counter">L{lap}<span style={{ color: 'var(--lilac-dim)' }}>/{raceState.totalLaps}</span></span>
+          <span data-testid="lap-reserve" aria-hidden="true" style={{ visibility: 'hidden' }}>{'0'.repeat(Math.max(0, String(raceState.totalLaps).length - String(lap).length))}</span>
         </div>
       </div>
       {/* The SC meter lives on the track band (TrackBand), not here: with it in
@@ -198,6 +200,39 @@ function FinishBanner() {
     </motion.div>
   )
 }
+
+/**
+ * First Call's flag (2.5 polish P5): a beat to read where you finished, over the
+ * frozen race, before the result screen takes it.
+ */
+function ChequeredBanner() {
+  const reduced = useReducedMotion()
+  const finish = useRaceStore(s => {
+    const p = s.raceState?.cars.find(c => c.isPlayer)
+    return p && !p.retired ? `P${p.position}` : 'DNF'
+  })
+  return (
+    <motion.div
+      {...snapIn(reduced)}
+      role="status" data-testid="chequered-banner" className="slant-lg"
+      style={{
+        position: 'absolute', top: 'calc(var(--safe-top) + 104px)', left: 8, right: 8, zIndex: 50,
+        background: 'var(--white)', color: 'var(--ink)', textAlign: 'center', padding: '12px 0',
+        fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 32, lineHeight: 1,
+      }}
+    >
+      <span aria-hidden="true" style={CHEQUERS} />
+      <span style={{ display: 'block', padding: '10px 0' }}>{`CHEQUERED FLAG · ${finish}`}</span>
+      <span aria-hidden="true" style={CHEQUERS} />
+    </motion.div>
+  )
+}
+
+const CHEQUERS = {
+  display: 'block', height: 12,
+  backgroundImage: 'conic-gradient(var(--ink) 25%, var(--white) 0 50%, var(--ink) 0 75%, var(--white) 0)',
+  backgroundSize: '12px 12px',
+} as const
 
 /**
  * Retires the first-race tutorial once both coach marks have been dismissed.
@@ -323,7 +358,7 @@ export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean;
             exit={HOLD_EXIT}
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)', boxSizing: 'border-box', background: 'var(--ink)', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}
           >
-            {phase === 'finished' && <FinishBanner />}
+            {phase === 'finished' && (watchOnly ? <ChequeredBanner /> : <FinishBanner />)}
             {phase === 'starting' && <StartLights />}
 
             {/* Status bar: circuit · lap · speed controls */}

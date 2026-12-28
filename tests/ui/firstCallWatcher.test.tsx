@@ -110,19 +110,35 @@ describe('GameClock', () => {
 })
 
 describe('the flag', () => {
-  it('goes to the result, stops the clock, clears the override, then drops the race', () => {
+  it('holds the watch-only race for the flag moment, then the result, then drops the race', () => {
     vi.useFakeTimers()
     render(<RaceWatcher />)
     act(() => s().startFirstCall('launch'))
     call('box')
     toFlag()
-    expect(s().phase).toBe('first_call_result')
+    expect(s().phase).toBe('first_call_racing') // the chequered moment
     expect(clock().speed).toBe(0)
     expect(clock().intervalOverrideMs).toBeNull()
-    expect(r().phase).toBe('finished')
-    act(() => { vi.advanceTimersByTime(1500) })
+    act(() => { vi.advanceTimersByTime(1499) })
+    expect(s().phase).toBe('first_call_racing')
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(s().phase).toBe('first_call_result')
+    expect(r().phase).toBe('finished') // still there for the HUD's exit frame
+    act(() => { vi.advanceTimersByTime(300) })
     expect(r().phase).toBe('idle')
     expect(s().phase).toBe('first_call_result')
+  })
+
+  it('leaving during the flag moment never lands on the result', () => {
+    vi.useFakeTimers()
+    render(<RaceWatcher />)
+    act(() => s().startFirstCall('launch'))
+    call('box')
+    toFlag()
+    act(() => s().leaveFirstCall('menu'))
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(s().phase).toBe('menu')
+    expect(r().phase).toBe('idle')
   })
 
   it.each(['stay', 'box'] as const)('%s records nothing and starts no debrief', choice => {
@@ -154,8 +170,10 @@ describe('the flag', () => {
       const before = facts()
       render(<RaceWatcher />)
       act(() => s().startFirstCall('launch'))
+      vi.useFakeTimers()
       call(choice)
       toFlag()
+      act(() => { vi.advanceTimersByTime(1500) })
       expect(s().phase).toBe('first_call_result')
       for (const [name, spy] of Object.entries(spies)) expect(spy, `${name} must not be called`).not.toHaveBeenCalled()
       expect(facts()).toBe(before)
