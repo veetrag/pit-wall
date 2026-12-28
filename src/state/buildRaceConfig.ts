@@ -1,5 +1,5 @@
 import { loadGameData, type Cars } from '@data/validators'
-import type { RaceConfig, StrategyBrain, DifficultyProfile } from '@engine/index'
+import type { Compound, PitStop, RaceConfig, StrategyBrain, StrategyPlan, DifficultyProfile } from '@engine/index'
 import { aiSetups } from '@engine/setup'
 import { applyUpgrades, type UpgradeOverlayInput } from './upgradeOverlay'
 import { sprintLaps } from './sprint'
@@ -184,9 +184,9 @@ export const SCENARIO_DIFFICULTY: Difficulty = 'rookie'
  * in its own autopilot id for the fast-forward and hands the car back after.
  */
 export function buildScenarioConfig(
-  spec: { circuitId: string; seed: number; playerDriverId: string; sprint?: boolean },
+  spec: { circuitId: string; seed: number; playerDriverId: string; sprint?: boolean; rivalPin?: RivalPin },
 ): RaceConfig {
-  return buildRaceConfig(
+  const config = buildRaceConfig(
     spec.seed, spec.playerDriverId, spec.circuitId, SCENARIO_DIFFICULTY,
     null,   // no pre-race strategy: the player takes over mid-race
     null,   // no season upgrades: a scenario must not vary with save state
@@ -194,4 +194,33 @@ export function buildScenarioConfig(
     undefined,   // no dry start
     spec.sprint ?? false,
   )
+  // Only set when pinned, so every other scenario's config has no such key.
+  if (spec.rivalPin) config.driverStrategyOverrides = { [spec.rivalPin.driverId]: pinnedPlan(config, spec.rivalPin) }
+  return config
+}
+
+/**
+ * One AI car's pit plan, pinned (spec 2.5 §5.1, rulings R6/R7). First Call
+ * needs a rival on softs closing late, which the AI almost never produces on
+ * its own; everything else about that car stays simulated.
+ */
+export interface RivalPin {
+  driverId: string
+  /** Replaces the team plan's stops outright (absolute laps, not rescaled). */
+  plannedStops: PitStop[]
+  startCompound?: Compound
+  brain?: StrategyBrain
+}
+
+/** The rival team's plan as this config built it, with the pin's fields laid over it. */
+function pinnedPlan(config: RaceConfig, pin: RivalPin): StrategyPlan {
+  const teamId = config.drivers.find(d => d.id === pin.driverId)?.teamId
+  const team = config.strategies.find(s => s.teamId === teamId)
+  if (!team) throw new RangeError(`rivalPin: no team plan for driver ${pin.driverId}`)
+  return {
+    ...team,
+    plannedStops: pin.plannedStops.map(s => ({ ...s })),
+    ...(pin.startCompound ? { startCompound: pin.startCompound } : {}),
+    ...(pin.brain ? { brain: pin.brain } : {}),
+  }
 }

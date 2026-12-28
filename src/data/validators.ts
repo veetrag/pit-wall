@@ -356,6 +356,10 @@ export const TuningSchema = z.object({
     maxSearchRaces: z.number().int().min(1).max(100),
     keepDays: z.number().int().min(1).max(366),
   }),
+  firstCall: z.object({
+    _note: z.string().optional(),
+    playoutSeconds: z.number().positive(),
+  }),
   custom: z.object({
     _note: z.string().optional(),
     minLaps: z.number().int().min(1),
@@ -570,7 +574,41 @@ const ScenarioSchema = z.object({
     dryingAhead: z.number().int().positive().optional(),
   }),
 })
-const ScenariosWrapperSchema = z.object({ scenarios: z.array(ScenarioSchema).nonempty() })
+const CompoundSchema = z.enum(['S', 'M', 'H', 'I', 'W'])
+// Raw ids, read before drivers.json is itself parsed: the pin must name a real
+// car, or buildScenarioConfig would pin nobody and First Call would hand a new
+// player a race with no closing rival in it.
+const DRIVER_IDS = new Set((driversJson as { drivers: { id: string }[] }).drivers.map(d => d.id))
+
+/**
+ * First Call (spec 2.5 §5.1): the one call a fresh install opens on. A normal
+ * scenario spec plus one rival's pinned pit plan (ruling R6); the situation is
+ * "seed + lap + one rival's plan". Found by scripts/find-first-call.ts (ruling
+ * R7); tests/engine/firstCallSeed.test.ts locks both of its futures.
+ */
+export const FirstCallSchema = z.object({
+  id: z.literal('first_call'),
+  name: z.literal('First Call'),
+  circuitId: z.literal('bengaluru'),
+  seed: z.number().int().nonnegative(),
+  playerDriverId: z.literal('d_voss'),
+  // Laps the AI plays before the handover; the handover shows LAP startLap + 1.
+  // R7 searched handovers on laps 45-48.
+  startLap: z.number().int().min(45).max(48),
+  // Which lesson the briefing teaches (R7): the rival's softs fade before the
+  // flag, or a safety car makes the stop cheap.
+  kind: z.enum(['fade', 'safety_car']),
+  rivalPin: z.object({
+    driverId: z.string().refine(id => DRIVER_IDS.has(id), 'rivalPin.driverId must be a driver in drivers.json'),
+    plannedStops: z.array(z.object({ lap: z.number().int().positive(), compound: CompoundSchema })).nonempty(),
+    startCompound: CompoundSchema.optional(),
+    brain: z.enum(['naive', 'smart', 'optimal']).optional(),
+  }),
+  goal: z.object({ position: z.literal(1) }),
+})
+export type FirstCallSpecData = z.infer<typeof FirstCallSchema>
+
+const ScenariosWrapperSchema = z.object({ scenarios: z.array(ScenarioSchema).nonempty(), firstCall: FirstCallSchema })
 export type ScenarioSpecData = z.infer<typeof ScenarioSchema>
 
 export type Tuning = z.infer<typeof TuningSchema>
@@ -594,6 +632,7 @@ export interface GameData {
   rivalries: Rivalry[]
   upgrades: UpgradesData
   scenarios: ScenarioSpecData[]
+  firstCall: FirstCallSpecData
 }
 
 export function loadGameData(): GameData {
@@ -633,5 +672,6 @@ export function loadGameData(): GameData {
     rivalries: rivalries.rivalries,
     upgrades,
     scenarios: scenarios.scenarios,
+    firstCall: scenarios.firstCall,
   }
 }

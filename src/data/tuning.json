@@ -176,6 +176,10 @@
     "_note": "Daily challenge (spec 2026-10-24 §4). rulesVersion salts the date hash: bumping it changes every day's challenge. lapWindow is the fraction of the race in which the handover may fall.",
     "rulesVersion": 1, "lapWindow": [0.35, 0.8], "positionRange": [3, 14], "maxSearchRaces": 24, "keepDays": 30
   },
+  "firstCall": {
+    "_note": "First Call (spec 2.5 §5.3): wall-clock seconds the chosen future's playout takes from the handover to the flag. Ruling R7: round(remaining laps x 3.1) clamped to 25-32; the LAP 46 handover leaves 11 laps -> 34 -> 32.",
+    "playoutSeconds": 32
+  },
   "weather": {
     "crossoverPenalty": {
       "dry":   { "DRY": 0.0, "DAMP": 3.5, "WET": 9.0 },
