@@ -11,6 +11,7 @@ import { useScenarioStore } from '@state/scenarioStore'
 import { useDailyStore } from '@state/dailyStore'
 import { useStartsStore } from '@state/startsStore'
 import { goalMet } from '@engine/scenario'
+import { loadGameData } from '@data/validators'
 import type { RaceEventSummary, FinishPosition } from '@state/seasonStore'
 import type { RaceState } from '@engine/types'
 
@@ -35,6 +36,8 @@ export function summarise(raceState: RaceState, tyreChanges: readonly number[]):
       : null,
   }
 }
+
+const inFirstCall = (p: string) => p === 'first_call' || p === 'first_call_racing' || p === 'first_call_result'
 
 export function RaceWatcher() {
   const racePhase = useRaceStore(s => s.phase)
@@ -63,6 +66,9 @@ export function RaceWatcher() {
   const recordSprintResult = useSeasonStore(s => s.recordSprintResult)
   const startHandover = useRaceStore(s => s.startHandover)
   const toRerunResult = useSeasonStore(s => s.toRerunResult)
+  const toFirstCallResult = useSeasonStore(s => s.toFirstCallResult)
+  const setIntervalOverride = useClockStore(s => s.setIntervalOverride)
+  const appVisible = useClockStore(s => s.appVisible)
 
   const hasFiredRef = useRef(false)
   const scenarioFiredRef = useRef(false)
@@ -71,11 +77,68 @@ export function RaceWatcher() {
   const sprintResetRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const raceResetRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const prevSeasonPhaseRef = useRef(seasonPhase)
+  const firstCallResetRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const prevFirstCallPhaseRef = useRef(seasonPhase)
 
   useEffect(() => () => {
     if (scenarioResetRef.current !== null) clearTimeout(scenarioResetRef.current)
     if (sprintResetRef.current !== null) clearTimeout(sprintResetRef.current)
+    if (firstCallResetRef.current !== null) clearTimeout(firstCallResetRef.current)
   }, [])
+
+  /*
+   * Leaving First Call by any route (2.5 §5.3). Declared ABOVE the start
+   * effects on purpose: the result screen can go straight into a scenario, and
+   * a reset running after that scenario had started would wipe it for good.
+   */
+  useEffect(() => {
+    const prev = prevFirstCallPhaseRef.current
+    prevFirstCallPhaseRef.current = seasonPhase
+    if (!inFirstCall(prev) || inFirstCall(seasonPhase)) return
+    if (firstCallResetRef.current !== null) { clearTimeout(firstCallResetRef.current); firstCallResetRef.current = null }
+    setIntervalOverride(null)
+    setSpeed(0)
+    resetRace()
+  }, [seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /*
+   * First Call (2.5 §5.2): the briefing sits over the handover, paused. Keyed
+   * on the phase alone, and any pending post-flag reset is cancelled first,
+   * so the race on screen is always a fresh handover.
+   */
+  useEffect(() => {
+    if (seasonPhase !== 'first_call') return
+    for (const ref of [raceResetRef, sprintResetRef, scenarioResetRef, firstCallResetRef]) {
+      if (ref.current !== null) { clearTimeout(ref.current); ref.current = null }
+    }
+    startScenarioRace(loadGameData().firstCall)
+    setSpeed(0)
+  }, [seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The playout (2.5 §5.3): the remaining laps in a fixed wall-clock time,
+  // whatever the player's sim speed.
+  useEffect(() => {
+    if (seasonPhase !== 'first_call_racing') return
+    const state = useRaceStore.getState().raceState
+    if (!state) return
+    const sectors = (state.totalLaps - state.lap) * 3 - state.sector
+    setIntervalOverride((loadGameData().tuning.firstCall.playoutSeconds * 1000) / sectors)
+  }, [seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Also restarts the clock after the app was hidden: the watch-only HUD has
+  // no speed control, so a paused playout could never be resumed.
+  useEffect(() => {
+    if (seasonPhase === 'first_call_racing' && appVisible) setSpeed(1)
+  }, [seasonPhase, appVisible]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The flag: the result screen, and nothing recorded (2.5 §5.6).
+  useEffect(() => {
+    if (seasonPhase !== 'first_call_racing' || racePhase !== 'finished') return
+    setSpeed(0)
+    setIntervalOverride(null)
+    toFirstCallResult()
+    firstCallResetRef.current = setTimeout(() => { firstCallResetRef.current = null; resetRace() }, 1500)
+  }, [racePhase, seasonPhase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (seasonPhase === 'racing' && racePhase === 'idle' && playerDriverId) {
@@ -181,6 +244,9 @@ export function RaceWatcher() {
   useEffect(() => {
     if (seasonPhase !== 'scenario_racing') return
     if (racePhase !== 'finished' || !raceState || scenarioFiredRef.current) return
+    // Read fresh: coming straight from First Call's flag, racePhase can still be
+    // that race's 'finished' after the leave effect above has dropped it.
+    if (useRaceStore.getState().phase !== 'finished') return
     scenarioFiredRef.current = true
     setSpeed(0)
     const spec = activeScenario

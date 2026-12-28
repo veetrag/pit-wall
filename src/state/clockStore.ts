@@ -16,6 +16,9 @@ interface ClockStore {
    */
   appVisible: boolean
   setSpeed: (s: GameSpeed) => void
+  /** ms per sector replacing the speed's own rate (First Call, spec 2.5 §5.3); null = none. Speed 0 still pauses. */
+  intervalOverrideMs: number | null
+  setIntervalOverride: (ms: number | null) => void
   /**
    * Hidden: pause. Shown again after being hidden: pause, whatever was set
    * while away, so the player sees the race before it moves and resumes it
@@ -30,6 +33,8 @@ export const useClockStore = create<ClockStore>((set, get) => ({
   speed: 0,
   appVisible: true,
   setSpeed: (speed) => set({ speed }),
+  intervalOverrideMs: null,
+  setIntervalOverride: (intervalOverrideMs) => set({ intervalOverrideMs }),
   setAppVisible: (visible) => {
     if (visible === get().appVisible) return
     set({ appVisible: visible, speed: 0 })
