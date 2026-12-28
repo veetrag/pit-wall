@@ -24,6 +24,7 @@ import { Development } from './ui/Development'
 import { HowToPlay } from './ui/HowToPlay'
 import { RaceHUD } from './ui/RaceHUD'
 import { FirstCallBriefing } from './ui/FirstCallBriefing'
+import { FirstCallResult } from './ui/FirstCallResult'
 import { RaceResult } from './ui/RaceResult'
 import { Championship } from './ui/Championship'
 import { CareerRecord } from './ui/CareerRecord'
@@ -128,6 +129,7 @@ export default function App() {
               {phase === 'rerun_result' && <RerunResult key="rerun_result" />}
               {/* One key for both: the HUD must not remount when the call is made. */}
               {(phase === 'first_call' || phase === 'first_call_racing') && <RaceHUD key="first_call" watchOnly />}
+              {phase === 'first_call_result' && <FirstCallResult key="first_call_result" />}
             </AnimatePresence>
             <AnimatePresence>
               {phase === 'first_call' && <FirstCallBriefing key="briefing" />}

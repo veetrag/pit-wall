@@ -15,7 +15,7 @@ const LONG = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })
 const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 
 /** The designed loading moment: a chevron sweeping a slanted strip, like a car on its formation lap. */
-function DailyLoader({ failed, reducedMotion, label }: { failed: boolean; reducedMotion: boolean; label: string }) {
+export function DailyLoader({ failed, reducedMotion, label }: { failed: boolean; reducedMotion: boolean; label: string }) {
   return (
     <section className="slant-lg" aria-label={label} aria-busy={!failed}
       style={{ background: 'var(--grape)', padding: '24px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>

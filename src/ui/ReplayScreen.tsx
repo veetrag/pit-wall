@@ -77,7 +77,8 @@ function Loader() {
 
 function Replay({ onTakeControl }: { onTakeControl: () => void }) {
   const data = useReplayStore(s => s.data)!
-  const req = useReplayStore(s => s.req)!
+  const req = useReplayStore(s => s.req)
+  const prepared = useReplayStore(s => s.labels)
   const index = useReplayStore(s => s.index)
   const playing = useReplayStore(s => s.playing)
   const speed = useReplayStore(s => s.speed)
@@ -101,6 +102,10 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
   // A car already out at the take-control lap has nothing to hand over.
   const handover = data.real[3 * (data.branchLap - 1) - data.startStep]?.cars.find(c => c.isPlayer)
   const gap = you.retired || ghost.retired ? undefined : gapText(ghost.raceTime - you.raceTime)
+  // A prepared replay (no request) names its own cars.
+  const titles = req
+    ? { you: `YOU · ${describeCall(req.call)}`, ghost: ghostLabel(req) }
+    : prepared!
 
   return (
     <>
@@ -113,10 +118,10 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
           <TrackCanvas source={replayTrackSource()} />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-          <CarCard name="Your race" title={`YOU · ${describeCall(req.call)}`} car={you} />
-          <CarCard name="Other call" title={ghostLabel(req)} car={ghost} ghost gap={gap} />
+          <CarCard name="Your race" title={titles.you} car={you} />
+          <CarCard name="Other call" title={titles.ghost} car={ghost} ghost gap={gap} />
         </div>
-        {history && (
+        {req && history && (
           <LapChart history={history} playerDriverId={you.driverId}
             ghost={data.ghostLapPositions} branchLap={data.branchLap} markLap={real.lap} />
         )}
@@ -132,7 +137,7 @@ function Replay({ onTakeControl }: { onTakeControl: () => void }) {
             onChange={e => seek(Number(e.target.value))}
             style={{ flex: 1, minWidth: 0, height: 48, margin: 0, accentColor: 'var(--white)' }} />
         </div>
-        {recipe && onResult && !handover?.retired && (
+        {req && recipe && onResult && !handover?.retired && (
           <KitButton variant="primary" size="md" style={{ width: '100%' }} onClick={onTakeControl}>
             {`TAKE CONTROL AT L${data.branchLap}`}
           </KitButton>
@@ -165,7 +170,9 @@ export function takeControl(): void {
 /** The full-screen replay (spec 2.4 §5.4, layout A). Nothing while the store is idle. */
 export function ReplayScreen({ onTakeControl = takeControl }: { onTakeControl?: () => void }) {
   const status = useReplayStore(s => s.status)
-  const circuit = useDebriefStore(s => s.job?.config.circuit.name)
+  const judged = useDebriefStore(s => s.job?.config.circuit.name)
+  const prepared = useReplayStore(s => s.config?.circuit.name)
+  const circuit = prepared ?? judged
   const close = useReplayStore(s => s.close)
   const reduced = useReducedMotion()
   const uiTap = useUiTap()

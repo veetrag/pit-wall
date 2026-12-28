@@ -1,0 +1,207 @@
+// The First Call result (spec 2.5 §5.4): what happened, the other future, three ways on.
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
+
+const { mem, removed } = vi.hoisted(() => ({ mem: new Map<string, string>(), removed: [] as string[] }))
+vi.mock('@capacitor/preferences', () => ({
+  Preferences: {
+    set: vi.fn(async ({ key, value }: { key: string; value: string }) => { mem.set(key, value) }),
+    get: vi.fn(async ({ key }: { key: string }) => ({ value: mem.get(key) ?? null })),
+    remove: vi.fn(async ({ key }: { key: string }) => { removed.push(key); mem.delete(key) }),
+  },
+}))
+vi.mock('@canvas/TrackCanvas', () => ({ TrackCanvas: () => <div data-testid="track" /> }))
+
+import { FirstCallResult } from '@ui/FirstCallResult'
+import { ScenarioSelect } from '@ui/ScenarioSelect'
+import { useFirstCallStore } from '@state/firstCallStore'
+import { useSeasonStore } from '@state/seasonStore'
+import { useReplayStore } from '@state/replayStore'
+import { useScenarioStore } from '@state/scenarioStore'
+import { useDailyStore } from '@state/dailyStore'
+import { useDebriefStore } from '@state/debriefStore'
+import { useRaceStore } from '@state/raceStore'
+import { SAVE_KEY, saveSnapshot, snapshotFrom, startSeasonAutosave } from '@state/seasonPersistence'
+import { generateDaily, dateKey } from '@state/daily'
+import type { FirstCallChoice, FirstCallFuture, FirstCallFutures } from '@engine/firstCall'
+
+useFirstCallStore.getState().choose('box')
+const REAL: FirstCallFutures = useFirstCallStore.getState().futures!
+const WON: Partial<FirstCallFuture> = { finish: 1, gapSec: 1.42, lostLeadLap: null, passedBy: null }
+const LOST: Partial<FirstCallFuture> = { finish: 2, gapSec: 0.83, lostLeadLap: 55, passedBy: 'd_rossi' }
+
+function arrive(choice: FirstCallChoice, patch: Partial<Record<FirstCallChoice, Partial<FirstCallFuture>>> = {}) {
+  useFirstCallStore.setState({
+    origin: 'launch', choice,
+    futures: { ...REAL, stay: { ...REAL.stay, ...patch.stay }, box: { ...REAL.box, ...patch.box } },
+  })
+  useSeasonStore.setState({ phase: 'first_call_result' })
+  return render(<FirstCallResult />)
+}
+const phase = () => useSeasonStore.getState().phase
+const card = (name: string) => screen.getByRole('group', { name }).textContent
+const button = (name: string) => screen.getByRole('button', { name })
+
+beforeEach(() => {
+  mem.clear(); removed.length = 0
+  useReplayStore.getState().close()
+  useDebriefStore.setState({ job: null, history: null })
+  useScenarioStore.setState({ active: null, outcome: null })
+  useDailyStore.setState({ today: null, status: 'idle', best: {} })
+  useSeasonStore.setState({ phase: 'menu', playerDriverId: null })
+})
+
+describe('FirstCallResult: what happened and the other future', () => {
+  it('the shipped race: boxing won, staying out was caught', () => {
+    arrive('box')
+    const { box, stay } = REAL
+    expect(screen.getByRole('status').textContent).toContain('YOU WON')
+    expect(screen.getByRole('status').textContent).toContain('YOU BOXED')
+    expect(card('Your race')).toContain(`P${box.finish}`)
+    expect(card('Your race')).toContain(`won by ${box.gapSec.toFixed(1)} s`)
+    // R10: the box future leaves P1 at its own stop; that is not being caught.
+    expect(card('Your race')).not.toContain('caught')
+    expect(card('The other future')).toContain("IF YOU'D STAYED OUT")
+    expect(card('The other future')).toContain(`${stay.gapSec.toFixed(1)} s behind`)
+    expect(card('The other future')).toContain(`caught on lap ${stay.lostLeadLap}`)
+  })
+
+  it.each([
+    ['box', WON, LOST, 'YOU WON', 'BOXED', "IF YOU'D STAYED OUT", 'Fresh softs were worth more than track position. That was the call.'],
+    ['box', LOST, WON, 'P2', 'BOXED', "IF YOU'D STAYED OUT", 'Fresh softs were worth more than track position. That was the call.'],
+    ['stay', WON, LOST, 'YOU WON', 'STAYED OUT', "IF YOU'D BOXED", "Track position wasn't enough. Fresh softs would have won it."],
+    ['stay', LOST, WON, 'P2', 'STAYED OUT', "IF YOU'D BOXED", "Track position wasn't enough. Fresh softs would have won it."],
+  ] as const)('%s, mine %o', (choice, mine, other, hero, did, otherTitle, line) => {
+    arrive(choice, { [choice]: mine, [choice === 'box' ? 'stay' : 'box']: other })
+    const status = screen.getByRole('status').textContent
+    expect(status).toContain(hero)
+    expect(status).toContain(`YOU ${did}`)
+    expect(card('Your race')).toContain(did)
+    expect(card('Your race')).toContain(mine === WON ? 'won by 1.4 s' : '0.8 s behind')
+    expect(card('Your race')!.includes('caught on lap 55')).toBe(mine === LOST)
+    expect(card('The other future')).toContain(otherTitle)
+    expect(card('The other future')!.includes('caught on lap 55')).toBe(other === LOST)
+    expect(screen.getByText(line)).toBeTruthy()
+  })
+
+  it('no "caught" without a passer, and none without a lap', () => {
+    arrive('box', { box: { ...LOST, passedBy: null }, stay: { ...LOST, lostLeadLap: null } })
+    expect(screen.queryByText(/caught/)).toBeNull()
+  })
+
+  it('a retirement reads DNF with no gap', () => {
+    arrive('stay', { stay: { finish: 21, gapSec: 0, lostLeadLap: 50, passedBy: null } })
+    expect(card('Your race')).toContain('DNF')
+    expect(card('Your race')).not.toMatch(/P21| s /)
+  })
+
+  it('keeps its contents on the exiting frame after First Call is cleared', () => {
+    arrive('box')
+    act(() => { useFirstCallStore.getState().clear() })
+    expect(screen.getByRole('status').textContent).toContain('YOU WON')
+  })
+})
+
+describe('FirstCallResult: watch it', () => {
+  it('opens both futures ready to play, with no TAKE CONTROL or lap chart', () => {
+    useDebriefStore.setState({ history: null })
+    arrive('box')
+    fireEvent.click(button('WATCH IT'))
+    expect(useReplayStore.getState()).toMatchObject({ status: 'ready', req: null })
+    const replay = within(screen.getByRole('dialog', { name: 'Replay' }))
+    expect(replay.getByRole('group', { name: 'Other call' }).textContent).toContain("IF YOU'D STAYED OUT")
+    expect(replay.getByRole('group', { name: 'Your race' }).textContent).toContain('YOUR RACE')
+    expect(screen.queryByRole('button', { name: /TAKE CONTROL/ })).toBeNull()
+    fireEvent.click(button('Close replay'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('FirstCallResult: three ways on', () => {
+  const left = () => {
+    expect(useFirstCallStore.getState().futures).toBeNull()
+    expect(useRaceStore.getState().phase).toBe('idle')
+  }
+
+  it('TRY ANOTHER CHALLENGE goes to the challenges', () => {
+    arrive('box')
+    fireEvent.click(button('TRY ANOTHER CHALLENGE'))
+    expect(phase()).toBe('scenario_select')
+    left()
+  })
+
+  it('START YOUR CAREER starts a new season when nothing is saved', async () => {
+    arrive('box')
+    await waitFor(() => expect(button('START YOUR CAREER')).toHaveProperty('disabled', false))
+    fireEvent.click(button('START YOUR CAREER'))
+    expect(phase()).toBe('team_select')
+    left()
+  })
+
+  it('a saved season is continued, never overwritten', async () => {
+    useSeasonStore.setState({ phase: 'race_setup', playerDriverId: 'd_voss', selectedTeamId: 'apex', raceIndex: 3 })
+    await saveSnapshot(snapshotFrom(useSeasonStore.getState())!)
+    useSeasonStore.setState({ phase: 'menu', playerDriverId: null, selectedTeamId: null, raceIndex: 0 })
+    const bytes = mem.get(SAVE_KEY)
+    const stop = startSeasonAutosave()
+    arrive('box')
+    // Before the save has been read, the button cannot start over the top of it.
+    expect(button('START YOUR CAREER')).toHaveProperty('disabled', true)
+    fireEvent.click(await screen.findByRole('button', { name: 'CONTINUE SEASON' }))
+    expect(phase()).toBe('race_setup')
+    expect(useSeasonStore.getState().raceIndex).toBe(3)
+    await act(async () => {})
+    expect(mem.get(SAVE_KEY)).toBe(bytes)
+    expect(removed).not.toContain(SAVE_KEY)
+    left()
+    stop()
+  })
+
+  const today = generateDaily(dateKey(new Date()))
+  const inDaily = () => {
+    expect(phase()).toBe('scenario_racing')
+    expect(useScenarioStore.getState().active).toMatchObject({ kind: 'daily', id: today.spec.id })
+    left()
+  }
+
+  it("TODAY'S DAILY starts a ready daily", () => {
+    useDailyStore.setState({ today, status: 'ready' })
+    arrive('box')
+    fireEvent.click(button("TODAY'S DAILY"))
+    inDaily()
+  })
+
+  it("TODAY'S DAILY shows the loader while the daily builds, then starts it", () => {
+    useDailyStore.setState({ status: 'building' })
+    arrive('box')
+    fireEvent.click(button("TODAY'S DAILY"))
+    expect(screen.getByText(/Building today's challenge/)).toBeTruthy()
+    expect(phase()).toBe('first_call_result')
+    act(() => { useDailyStore.setState({ today, status: 'ready' }) })
+    inDaily()
+  })
+
+  it('a daily that fails to build can be tried again', () => {
+    const build = vi.fn(() => { useDailyStore.setState({ status: 'failed' }) })
+    const real = useDailyStore.getState().build
+    useDailyStore.setState({ build })
+    arrive('box')
+    fireEvent.click(button("TODAY'S DAILY"))
+    expect(screen.getByText(/could not be built/)).toBeTruthy()
+    fireEvent.click(button("TODAY'S DAILY"))
+    expect(build).toHaveBeenCalledTimes(2)
+    useDailyStore.setState({ build: real })
+  })
+})
+
+describe('Scenarios entry', () => {
+  afterEach(() => { useFirstCallStore.getState().clear() })
+
+  it('the FIRST CALL row starts First Call from the challenges', () => {
+    useSeasonStore.setState({ phase: 'scenario_select' })
+    render(<ScenarioSelect />)
+    fireEvent.click(screen.getByRole('button', { name: /FIRST CALL/i }))
+    expect(phase()).toBe('first_call')
+    expect(useFirstCallStore.getState().origin).toBe('scenarios')
+  })
+})

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ReplayData, ReplayRequest } from '@engine/replayRun'
-import type { Compound } from '@engine/types'
+import type { Compound, RaceConfig } from '@engine/types'
 import type { TrackSnapshot, TrackSource } from '@canvas/trackSource'
 import { useDebriefStore, getDebriefRunner } from './debriefStore'
 import type { DebriefHandle, DebriefJob } from './debriefRunner'
@@ -46,10 +46,15 @@ function stopRun() {
   token++
 }
 
+export interface ReplayLabels { you: string; ghost: string }
+
 interface ReplayStore {
   status: 'idle' | 'loading' | 'ready' | 'failed'
   req: ReplayRequest | null
   data: ReplayData | null
+  /** A prepared replay's car labels and race config: it has no request or debrief job to read them from. */
+  labels: ReplayLabels | null
+  config: RaceConfig | null
   /** Frame on screen: data.real[index] / data.ghost[index]. */
   index: number
   /** Bumped by every jump, so the canvas snaps its cars instead of tweening them. */
@@ -57,6 +62,8 @@ interface ReplayStore {
   playing: boolean
   speed: 1 | 4
   open: (req: ReplayRequest) => void
+  /** Frames built elsewhere (First Call, 2.5 §5.4): ready at once, nothing to hand over. */
+  openPrepared: (data: ReplayData, labels: ReplayLabels, config: RaceConfig) => void
   play: () => void
   pause: () => void
   setSpeed: (speed: 1 | 4) => void
@@ -65,7 +72,7 @@ interface ReplayStore {
   close: () => void
 }
 
-const IDLE = { status: 'idle' as const, req: null, data: null, index: 0, playing: false, speed: 1 as const }
+const IDLE = { status: 'idle' as const, req: null, data: null, labels: null, config: null, index: 0, playing: false, speed: 1 as const }
 
 export const useReplayStore = create<ReplayStore>((set, get) => ({
   ...IDLE, seekId: 0,
@@ -94,6 +101,13 @@ export const useReplayStore = create<ReplayStore>((set, get) => ({
     } catch {
       fail()
     }
+  },
+
+  openPrepared(data, labels, config) {
+    stopRun()
+    openedFor = useDebriefStore.getState().job
+    set({ ...IDLE, status: 'ready', data, labels, config, seekId: ++seeks })
+    beat = setTimeout(() => get().play(), BEAT_MS)
   },
 
   play() {
@@ -139,17 +153,18 @@ let snapshotData: ReplayData | null = null
 let snapshotIndex = -1
 
 function replaySnapshot(): TrackSnapshot {
-  const { data, index, req, seekId } = useReplayStore.getState()
+  const { data, index, req, labels, config: prepared, seekId } = useReplayStore.getState()
   if (data === snapshotData && index === snapshotIndex) return snapshot
   snapshotData = data
   snapshotIndex = index
-  const config = useDebriefStore.getState().job?.config
+  const config = prepared ?? useDebriefStore.getState().job?.config
+  const label = req ? ghostLabel(req) : labels?.ghost
   const real = data?.real[index]
   // Up to the branch step the two races are the same one: a ghost would only sit on the player.
   const parted = !!data && index > 3 * (data.branchLap - 1) - data.startStep
   const ghost = parted ? data.ghost[Math.min(index, data.ghost.length - 1)]?.cars.find(c => c.isPlayer) : undefined
-  snapshot = real && config && req
-    ? { raceState: real, config, phase: 'racing', ghost: ghost ? { car: ghost, label: ghostLabel(req) } : null, seek: seekId }
+  snapshot = real && config && label !== undefined
+    ? { raceState: real, config, phase: 'racing', ghost: ghost ? { car: ghost, label } : null, seek: seekId }
     : EMPTY
   return snapshot
 }
