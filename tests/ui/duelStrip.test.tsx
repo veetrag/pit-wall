@@ -63,8 +63,7 @@ describe('DuelStrip', () => {
   })
 
   it('is not there on the briefing', () => {
-    useSeasonStore.setState({ phase: 'first_call' })
-    useFirstCallStore.setState({ choice: null })
+    useSeasonStore.setState({ phase: 'first_call' }) // a call is made: only the phase hides it
     render(<DuelStrip />)
     expect(screen.queryByRole('group', { name: 'Your call' })).toBeNull()
   })
@@ -81,6 +80,15 @@ describe('DuelStrip', () => {
     act(() => useSettingsStore.setState({ reducedMotion: true }))
     set(at(1.5))
     expect(text()).toContain('1.5 s behind')
+  })
+
+  it('mid-roll through a lead change, the word matches the number on screen', () => {
+    render(<DuelStrip />) // 2.3 behind
+    set(at(-2.3))
+    act(() => { vi.advanceTimersByTime(64) }) // the roll has not crossed zero yet
+    expect(text()).toMatch(/[1-9]\.\d s behind/)
+    settle()
+    expect(text()).toContain('2.3 s ahead')
   })
 
   it('flashes once, with a glyph and an announcement, when the order changes', () => {

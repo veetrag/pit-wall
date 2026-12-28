@@ -109,7 +109,8 @@ function Strip({ call, surname, gap, out, lapsToGo }: {
               <span style={{ ...BIG, fontSize: 28, display: 'inline-block', minWidth: '2.6em', textAlign: 'right' }}>
                 {`${Math.abs(rolled).toFixed(1)} s`}
               </span>{' '}
-              <span>{ahead ? 'behind' : 'ahead'}</span>
+              {/* The word follows the number on screen, which lags the gap while it rolls. */}
+              <span>{rolled >= 0 ? 'behind' : 'ahead'}</span>
             </div>
           </div>
         )}
