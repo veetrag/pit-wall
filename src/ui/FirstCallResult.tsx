@@ -14,8 +14,10 @@ import { useShortViewport } from '@hooks/useShortViewport'
 import { ScreenFrame, HeroBand, KitButton, snapIn, useReducedMotion } from '@ui/kit'
 import { DailyLoader } from './DailyCard'
 import { ReplayScreen } from './ReplayScreen'
+import { FirstCallGapChart } from './FirstCallGapChart'
 
 const DID: Record<FirstCallChoice, string> = { box: 'BOXED', stay: 'STAYED OUT' }
+const SAID: Record<FirstCallChoice, string> = { box: 'Boxed', stay: 'Stayed out' }
 const LINE: Record<FirstCallChoice, string> = {
   box: 'Fresh softs were worth more than track position. That was the call.',
   stay: "Track position wasn't enough. Fresh softs would have won it.",
@@ -176,6 +178,12 @@ export function FirstCallResult() {
           </motion.p>
           <motion.div {...snapIn(reduced, 4)}>
             <KitButton variant="secondary" size="md" style={{ width: '100%' }} onClick={watch}>WATCH IT</KitButton>
+          </motion.div>
+          <motion.div {...snapIn(reduced, 5)}>
+            <FirstCallGapChart
+              yours={{ future: mine, label: DID[choice], did: SAID[choice] }}
+              other={{ future: futures[otherChoice], label: otherTitle, did: SAID[otherChoice] }}
+            />
           </motion.div>
         </div>
       </div>

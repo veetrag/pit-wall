@@ -1,0 +1,78 @@
+import { motion } from 'framer-motion'
+import type { FirstCallFuture } from '@engine/firstCall'
+import { EASE, useReducedMotion } from '@ui/kit'
+import { gapSeries, gapSummary, type GapPoint } from './firstCallGapSeries'
+import { firstCallRival } from './firstCallRival'
+
+const W = 328
+const H = 120
+const PAD = { left: 6, right: 8, top: 16, bottom: 28 }
+const TEXT = { fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 10, letterSpacing: 1, fill: 'var(--lilac-dim)' } as const
+
+export interface ChartSide { future: FirstCallFuture; label: string; did: string }
+
+/**
+ * Where the race turned (2.5 polish P3): your gap to the rival, lap by lap,
+ * in the race you got and in the other one. Above the line you lead.
+ */
+export function FirstCallGapChart({ yours, other }: { yours: ChartSide; other: ChartSide }) {
+  const reduced = useReducedMotion()
+  const rival = firstCallRival()
+  const mine = gapSeries(yours.future, rival.id)
+  const theirs = gapSeries(other.future, rival.id)
+  const all = [...mine, ...theirs]
+  if (all.length < 2) return null
+
+  const first = Math.min(...all.map(p => p.lap))
+  const last = yours.future.frames[0]!.totalLaps
+  // A second of room either side of the zero line, however one-sided the race was.
+  const hi = Math.max(1, ...all.map(p => p.gap))
+  const lo = Math.min(-1, ...all.map(p => p.gap))
+  const x = (lap: number) => PAD.left + ((lap - first) / Math.max(1, last - first)) * (W - PAD.left - PAD.right)
+  const y = (gap: number) => PAD.top + ((hi - gap) / (hi - lo)) * (H - PAD.top - PAD.bottom)
+  const path = (s: readonly GapPoint[]) => s.map((p, i) => `${i ? 'L' : 'M'}${x(p.lap).toFixed(1)} ${y(p.gap).toFixed(1)}`).join(' ')
+
+  const caught = [{ side: yours, series: mine, colour: 'var(--volt)' }, { side: other, series: theirs, colour: 'var(--lilac)' }]
+    .flatMap(({ side, series, colour }) => {
+      const f = side.future
+      if (f.finish === 1 || f.passedBy === null || f.lostLeadLap === null) return []
+      const at = series.find(p => p.lap === f.lostLeadLap)
+      return at ? [{ ...at, colour, label: side.label }] : []
+    })
+
+  const name = `The gap to ${rival.surname}, lap by lap. ${yours.did}: ${gapSummary(yours.future, mine)}. ${other.did}: ${gapSummary(other.future, theirs)}.`
+
+  return (
+    <div style={{ background: 'var(--night)', borderRadius: 10, padding: '10px 8px 8px' }}>
+      <div style={{ padding: '0 6px', fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 18, color: 'var(--white)' }}>
+        {`THE GAP TO ${rival.surname.toUpperCase()}`}
+      </div>
+      {/* Wipes in left to right, after the cards have landed. */}
+      <motion.div
+        initial={reduced ? false : { clipPath: 'inset(0 100% 0 0)' }}
+        animate={{ clipPath: 'inset(0 0% 0 0)' }}
+        transition={{ duration: 0.6, delay: 0.3, ease: EASE }}
+      >
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={name} style={{ display: 'block' }}>
+          <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="var(--dusk)" strokeWidth={2} />
+          <text x={W - PAD.right} y={y(0) - 5} textAnchor="end" style={TEXT}>▲ LEAD</text>
+          <text x={PAD.left} y={y(0) + 13} style={TEXT}>▼ BEHIND</text>
+          <path data-line="other" d={path(theirs)} fill="none" stroke="var(--lilac-dim)" strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />
+          <path data-line="yours" d={path(mine)} fill="none" stroke="var(--volt)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+          {caught.map(c => (
+            <circle key={c.label} data-caught={c.lap} cx={x(c.lap)} cy={y(c.gap)} r={4.5} fill={c.colour} stroke="var(--ink)" strokeWidth={2} />
+          ))}
+          <text x={PAD.left} y={H - 4} style={TEXT}>{`LAP ${first + 1}`}</text>
+          <text x={W - PAD.right} y={H - 4} textAnchor="end" style={TEXT}>FLAG</text>
+        </svg>
+      </motion.div>
+      <ul aria-label="Chart key" style={{ listStyle: 'none', margin: 0, padding: '6px 6px 0', display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontWeight: 800, fontSize: 11, letterSpacing: '0.1em' }}>
+        {[{ label: yours.label, line: '3px solid var(--volt)', color: 'var(--volt)' }, { label: other.label, line: '2px dashed var(--lilac-dim)', color: 'var(--lilac-dim)' }].map(k => (
+          <li key={k.label} style={{ display: 'flex', alignItems: 'center', gap: 6, color: k.color }}>
+            <span aria-hidden="true" style={{ width: 18, borderTop: k.line }} />{k.label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

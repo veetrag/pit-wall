@@ -113,6 +113,40 @@ describe('FirstCallResult: what happened and the other future', () => {
   })
 })
 
+describe('FirstCallResult: where the race turned', () => {
+  const chart = () => screen.getByRole('img', { name: /gap to Rossi/i })
+  const lines = () => ({ yours: chart().querySelector('[data-line="yours"]')!, other: chart().querySelector('[data-line="other"]')! })
+
+  it('draws both futures, yours volt and solid, the other dashed, and says what they did', () => {
+    arrive('box')
+    expect(screen.getByText('THE GAP TO ROSSI')).toBeTruthy()
+    expect(chart().getAttribute('aria-label')).toBe(
+      `The gap to Rossi, lap by lap. Boxed: led from lap 55 to the flag, won by ${REAL.box.gapSec.toFixed(1)} s. Stayed out: caught on lap 55, finished P2.`)
+    const { yours, other } = lines()
+    expect(yours.getAttribute('stroke')).toBe('var(--volt)')
+    expect(yours.getAttribute('stroke-dasharray')).toBeNull()
+    expect(other.getAttribute('stroke')).toBe('var(--lilac-dim)')
+    expect(other.getAttribute('stroke-dasharray')).not.toBeNull()
+    expect(chart().textContent).toMatch(/LEAD/)
+    expect(chart().textContent).toMatch(/BEHIND/)
+  })
+
+  it('marks the lap you were caught, once, on the future where you were', () => {
+    arrive('stay')
+    const dots = chart().querySelectorAll('[data-caught]')
+    expect(dots).toHaveLength(1)
+    expect(dots[0]!.getAttribute('data-caught')).toBe(String(REAL.stay.lostLeadLap))
+    expect(chart().getAttribute('aria-label')).toMatch(/Stayed out: caught on lap 55.*Boxed: led/)
+  })
+
+  it('has legend chips that match the two cards', () => {
+    arrive('box')
+    const legend = screen.getByRole('list', { name: 'Chart key' }).textContent
+    expect(legend).toContain('BOXED')
+    expect(legend).toContain("IF YOU'D STAYED OUT")
+  })
+})
+
 describe('FirstCallResult: watch it', () => {
   it('opens both futures ready to play, with no TAKE CONTROL or lap chart', () => {
     useDebriefStore.setState({ history: null })
