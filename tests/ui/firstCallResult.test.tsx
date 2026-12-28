@@ -173,6 +173,15 @@ describe('the First Call replay: the empty middle', () => {
   const seek = (i: number) => act(() => { useReplayStore.getState().seek(i) })
   const playheadX = (chart: Element) => Number(chart.querySelector('[data-playhead]')!.getAttribute('data-playhead'))
   const marker = (chart: Element) => Number(chart.querySelector('[data-call-lap] line')!.getAttribute('x1'))
+  afterEach(() => { useSettingsStore.setState({ reducedMotion: false }) })
+
+  it('draws the shared laps quieter than the calls and the playhead', () => {
+    const chart = watch().getByRole('img', { name: /gap to Rossi/i })
+    const line = (name: string) => chart.querySelector(`[data-line="${name}"]`)!
+    expect(line('lead-in').getAttribute('stroke')).toBe('var(--lilac-dim)')
+    expect(Number(line('lead-in').getAttribute('stroke-width'))).toBeLessThan(Number(line('other').getAttribute('stroke-width')))
+    expect(chart.querySelector('[data-playhead] line')!.getAttribute('stroke')).toBe('var(--white)')
+  })
 
   it('charts the gap with a playhead that follows the position, lead-in left of the LAP 46 marker', () => {
     const replay = watch()
@@ -212,17 +221,15 @@ describe('the First Call replay: the empty middle', () => {
     expect(text).toMatch(/ROSSI \d+\.\d s (ahead|behind)/)
   })
 
-  it('reduced motion: no draw-in, and the playhead jumps', async () => {
+  it('reduced motion: no draw-in, and the playhead jumps', () => {
     useSettingsStore.setState({ reducedMotion: true })
     const chart = watch().getByRole('img', { name: /gap to Rossi/i })
     expect((chart.parentElement as HTMLElement).style.clipPath).not.toContain('100%')
     const before = playheadX(chart)
     seek(9)
-    const g = chart.querySelector('[data-playhead]')!
     expect(playheadX(chart)).toBeGreaterThan(before)
-    // A zero-duration move still lands on the next frame.
-    await waitFor(() => expect(g.getAttribute('style')).toContain(`translateX(${playheadX(chart)}px)`), { timeout: 100 })
-    useSettingsStore.setState({ reducedMotion: false })
+    // A plain attribute, set in the same commit: nothing is there to animate it.
+    expect(chart.querySelector('[data-playhead]')!.getAttribute('transform')).toBe(`translate(${playheadX(chart)} 0)`)
   })
 })
 

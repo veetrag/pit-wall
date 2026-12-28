@@ -16,6 +16,23 @@ const TEXT = { fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 10, le
 
 export interface ChartSide { future: FirstCallFuture; label: string; did: string }
 
+/** The replay's place on the chart. */
+function Playhead({ x, height, reduced }: { x: number; height: number; reduced: boolean }) {
+  const mark = (
+    <>
+      <line x1={0} x2={0} y1={2} y2={height - PAD.bottom + 4} stroke="var(--white)" strokeWidth={2} />
+      <path d="M-4 0H4L0 6Z" fill="var(--white)" />
+    </>
+  )
+  if (reduced) return <g data-playhead={x} transform={`translate(${x} 0)`}>{mark}</g>
+  // Slides by transform: a tick re-composites rather than redrawing the chart.
+  return (
+    <motion.g data-playhead={x} initial={false} animate={{ x }} transition={{ duration: 0.15, ease: EASE }}>
+      {mark}
+    </motion.g>
+  )
+}
+
 /**
  * Where the race turned (2.5 polish P3): your gap to the rival, lap by lap,
  * in the race you got and in the other one. Above the line you lead.
@@ -80,7 +97,7 @@ export function FirstCallGapChart({ yours, other, leadIn, playhead }: {
               <text x={callX} y={H - 4} textAnchor="middle" style={TEXT}>{`LAP ${mine[0]!.lap + 1}`}</text>
             </g>
           )}
-          {callX !== null && <path data-line="lead-in" d={path(shared)} fill="none" stroke="var(--white)" strokeWidth={2} strokeLinejoin="round" />}
+          {callX !== null && <path data-line="lead-in" d={path(shared)} fill="none" stroke="var(--lilac-dim)" strokeWidth={1.5} strokeLinejoin="round" />}
           <path data-line="other" d={path(theirs)} fill="none" stroke="var(--lilac-dim)" strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />
           <path data-line="yours" d={path(mine)} fill="none" stroke="var(--volt)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
           {caught.map(c => (
@@ -88,14 +105,7 @@ export function FirstCallGapChart({ yours, other, leadIn, playhead }: {
           ))}
           {callX === null && <text x={PAD.left} y={H - 4} style={TEXT}>{`LAP ${first + 1}`}</text>}
           <text x={W - PAD.right} y={H - 4} textAnchor="end" style={TEXT}>FLAG</text>
-          {/* Slides by transform: a tick re-composites rather than redrawing the chart. */}
-          {headX !== null && (
-            <motion.g data-playhead={headX} initial={false} animate={{ x: headX }}
-              transition={{ duration: reduced ? 0 : 0.15, ease: EASE }}>
-              <line x1={0} x2={0} y1={2} y2={H - PAD.bottom + 4} stroke="var(--white)" strokeWidth={2} />
-              <path d="M-4 0H4L0 6Z" fill="var(--white)" />
-            </motion.g>
-          )}
+          {headX !== null && <Playhead x={headX} height={H} reduced={reduced} />}
         </svg>
       </motion.div>
       <ul aria-label="Chart key" style={{ listStyle: 'none', margin: 0, padding: '6px 6px 0', display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontWeight: 800, fontSize: 11, letterSpacing: '0.1em' }}>
