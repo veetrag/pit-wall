@@ -9,7 +9,7 @@ import { useCareerStore } from '@state/careerStore'
 import { BADGES, earnedBadges } from '@state/badges'
 import { useSettingsStore } from '@state/settingsStore'
 import { loadGameData } from '@data/validators'
-import { atStake, championshipPosition, neighbours, gapLabel, type Neighbour } from './atStake'
+import { atStake, championshipPosition, neighbours, anyPoints, gapLabel, type Neighbour } from './atStake'
 import { DailyCard } from './DailyCard'
 import { HelmetAvatar } from './HelmetAvatar'
 import { KitButton, Pill, TraitPills, ProgressStrip, circuitTraitIds, HeroBand, CarArt, liveryOf, snapIn, useReducedMotion, ScreenFrame } from '@ui/kit'
@@ -154,7 +154,7 @@ export function MainMenu() {
     : data.drivers.drivers.map(d => ({ driverId: d.id, points: 0 }))
   const playerId = saved?.playerDriverId ?? ''
   const stake = saved ? atStake(standings, playerId, total - saved.raceIndex, surname) : null
-  const rivals = saved ? neighbours(standings, playerId, surname) : null
+  const rivals = saved && anyPoints(standings) ? neighbours(standings, playerId, surname) : null
   const traitCircuit = saved?.selectedCircuitId ?? calendarId ?? ''
   const sprint = saved ? isSprintRound(saved.raceIndex) : false
   // The save resumes to the championship screen: there is no next round to sell.

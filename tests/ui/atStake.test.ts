@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { atStake, neighbours, gapLabel } from '@ui/atStake'
+import { atStake, anyPoints, neighbours, gapLabel } from '@ui/atStake'
 
 const NAMES: Record<string, string> = { a: 'Rossi', b: 'Haas', me: 'Voss', c: 'Chen' }
 const surname = (id: string) => NAMES[id] ?? id
@@ -54,5 +54,15 @@ describe('neighbours', () => {
   it('labels gaps with a sign and an arrow', () => {
     expect(gapLabel(8)).toBe('+8 ▲')
     expect(gapLabel(-3)).toBe('−3 ▼')
+  })
+})
+
+describe('before anyone has scored', () => {
+  it('is the season opener, not level with a stranger', () => {
+    expect(atStake(s(['a', 0], ['me', 0], ['b', 0]), 'me', 12, surname)).toEqual({ line1: 'SEASON OPENER', line2: '12 rounds left' })
+  })
+  it('nobody has scored: there are no rivals yet', () => {
+    expect(anyPoints(s(['a', 0], ['me', 0]))).toBe(false)
+    expect(anyPoints(s(['a', 1], ['me', 0]))).toBe(true)
   })
 })

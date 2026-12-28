@@ -21,19 +21,24 @@ export function neighbours(standings: readonly Row[], playerId: string, surname:
   return { ahead: of(rows[at - 1]), behind: of(rows[at + 1]) }
 }
 
+/** False until the first points are scored: there is no championship to read yet. */
+export const anyPoints = (standings: readonly Row[]): boolean => standings.some(r => r.points > 0)
+
 const pts = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`
 
 export function championshipPosition(standings: readonly Row[], playerId: string): number {
   return table(standings, playerId).at + 1
 }
 
-/** `line1` is empty when there is nobody to compare with. */
+/** `line1` is SEASON OPENER before anyone scores, and empty when there is nobody to compare with. */
 export function atStake(standings: readonly Row[], playerId: string, roundsLeft: number,
   surname: (id: string) => string): Stake {
   const { ahead, behind } = neighbours(standings, playerId, surname)
   const k = championshipPosition(standings, playerId)
   let line1 = ''
-  if (ahead) {
+  if (standings.length > 0 && !anyPoints(standings)) {
+    line1 = 'SEASON OPENER'
+  } else if (ahead) {
     line1 = ahead.gap === 0 ? `LEVEL WITH ${ahead.surname}` : `P${k} · ${pts(ahead.gap)} behind ${ahead.surname} (P${k - 1})`
   } else if (behind) {
     line1 = behind.gap === 0 ? `LEVEL WITH ${behind.surname}` : `LEADING · ${pts(-behind.gap)} clear of ${behind.surname}`

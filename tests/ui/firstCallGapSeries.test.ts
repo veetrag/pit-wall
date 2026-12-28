@@ -10,6 +10,7 @@ vi.mock('@capacitor/preferences', () => ({
 
 useFirstCallStore.getState().choose('box')
 const REAL = useFirstCallStore.getState().resolveFutures()!
+const end = <T,>(a: readonly T[]) => a[a.length - 1]!
 const line = (gaps: number[]) => gaps.map((gap, i) => ({ lap: 45 + i, gap }))
 const fut = (p: Partial<FirstCallFuture>): FirstCallFuture => ({ ...REAL.box, lostLeadLap: null, passedBy: null, ...p })
 
@@ -24,13 +25,13 @@ describe('gapSeries', () => {
       expect(s[s.length - 1]!.gap).toBeCloseTo(them.raceTime - me.raceTime)
     }
     expect(gapSeries(REAL.box, 'd_rossi')[0]).toEqual(gapSeries(REAL.stay, 'd_rossi')[0])
-    expect(gapSeries(REAL.box, 'd_rossi').at(-1)!.gap).toBeGreaterThan(0)
-    expect(gapSeries(REAL.stay, 'd_rossi').at(-1)!.gap).toBeLessThan(0)
+    expect(end(gapSeries(REAL.box, 'd_rossi')).gap).toBeGreaterThan(0)
+    expect(end(gapSeries(REAL.stay, 'd_rossi')).gap).toBeLessThan(0)
   })
 
   it('stops where either car retired', () => {
     const frames = REAL.box.frames.map(f => f.lap < 50 ? f : { ...f, cars: f.cars.map(c => c.driverId === 'd_rossi' ? { ...c, retired: true } : c) })
-    expect(gapSeries({ ...REAL.box, frames }, 'd_rossi').at(-1)!.lap).toBe(49)
+    expect(end(gapSeries({ ...REAL.box, frames }, 'd_rossi')).lap).toBe(49)
   })
 })
 

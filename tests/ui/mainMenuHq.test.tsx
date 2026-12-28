@@ -118,12 +118,15 @@ describe('home screen as a headquarters (2.5 §5.7)', () => {
     expect(strip.querySelectorAll('svg')).toHaveLength(2)
   })
 
-  it('round 1 (nothing scored yet) shows LEVEL, never a signed zero', async () => {
-    save({ raceIndex: 0, standings: [] })
+  it.each([
+    ['no rows yet', []],
+    ['all zero', [{ driverId: 'd_rossi', points: 0 }, { driverId: 'd_voss', points: 0 }]],
+  ])('round 1 (%s) is the season opener, with no rival strip', async (_, standings) => {
+    save({ raceIndex: 0, standings })
     render(<MainMenu />)
-    const strip = await screen.findByLabelText('Championship rivals')
-    expect(within(strip).getAllByText('LEVEL').length).toBeGreaterThan(0)
-    expect(strip.textContent).not.toMatch(/[+−-]0/)
+    expect(await screen.findByText('SEASON OPENER')).toBeTruthy()
+    expect(screen.queryByLabelText('Championship rivals')).toBeNull()
+    expect(frame().textContent).not.toMatch(/LEVEL/)
   })
 
   it('has no rival strip without a season', async () => {
