@@ -23,6 +23,10 @@ import { useDebriefStore } from '@state/debriefStore'
 import { useRaceStore } from '@state/raceStore'
 import { SAVE_KEY, saveSnapshot, snapshotFrom, startSeasonAutosave } from '@state/seasonPersistence'
 import { generateDaily, dateKey } from '@state/daily'
+import { useCareerStore } from '@state/careerStore'
+import { careerSnapshotFrom } from '@state/careerPersistence'
+import { applyRemoteSnapshot } from '../../src/sync/storeBridge'
+import { CLOUD_SAVE_VERSION } from '../../src/sync/cloudSave'
 import type { FirstCallChoice, FirstCallFuture, FirstCallFutures } from '@engine/firstCall'
 
 useFirstCallStore.getState().choose('box')
@@ -143,6 +147,21 @@ describe('FirstCallResult: three ways on', () => {
     fireEvent.click(button('START YOUR CAREER'))
     expect(phase()).toBe('team_select')
     left()
+  })
+
+  it('a season downloaded while the screen is up is offered, not started over (R15)', async () => {
+    useSeasonStore.setState({ phase: 'race_setup', playerDriverId: 'd_voss', selectedTeamId: 'apex', raceIndex: 3 })
+    const season = snapshotFrom(useSeasonStore.getState())!
+    useCareerStore.getState().beginCareer()
+    const career = careerSnapshotFrom(useCareerStore.getState())!
+    useSeasonStore.setState({ playerDriverId: null, raceIndex: 0 })
+    arrive('box')
+    await screen.findByRole('button', { name: 'START YOUR CAREER' })
+    await act(() => applyRemoteSnapshot({ v: CLOUD_SAVE_VERSION, career, season, savedAt: 1 }))
+    expect(phase()).toBe('first_call_result')
+    fireEvent.click(await screen.findByRole('button', { name: 'CONTINUE SEASON' }))
+    expect(useSeasonStore.getState().raceIndex).toBe(3)
+    useCareerStore.getState().endCareer()
   })
 
   it('a saved season is continued, never overwritten', async () => {

@@ -16,6 +16,9 @@ import type { RaceRecipe } from './raceRecipe'
 
 export type SeasonPhase = 'menu' | 'grid' | 'team_select' | 'driver_select' | 'development' | 'race_setup' | 'qualifying' | 'racing' | 'result' | 'championship' | 'how_to_play' | 'settings' | 'scenario_select' | 'scenario_racing' | 'scenario_result' | 'career' | 'sprint_setup' | 'sprint_racing' | 'sprint_result' | 'career_stats' | 'new_team_driver' | 'rerun_racing' | 'rerun_result' | 'first_call' | 'first_call_racing' | 'first_call_result'
 
+/** On any of First Call's three screens (spec 2.5). */
+export const isFirstCallPhase = (p: SeasonPhase) => p === 'first_call' || p === 'first_call_racing' || p === 'first_call_result'
+
 // Type-only on purpose: seasonPersistence imports THIS module at runtime to
 // subscribe to the store, so a value import here would close a cycle.
 import type { SeasonSnapshot } from './seasonPersistence'

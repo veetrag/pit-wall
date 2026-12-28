@@ -5,6 +5,7 @@ import { useSeasonStore } from '@state/seasonStore'
 import { useReplayStore } from '@state/replayStore'
 import { useDailyStore } from '@state/dailyStore'
 import { useScenarioStore } from '@state/scenarioStore'
+import { useCareerStore } from '@state/careerStore'
 import { buildScenarioConfig } from '@state/buildRaceConfig'
 import { loadSnapshot, type SeasonSnapshot } from '@state/seasonPersistence'
 import { firstCallReplayData, type FirstCallChoice, type FirstCallFuture } from '@engine/firstCall'
@@ -83,8 +84,11 @@ export function FirstCallResult() {
 
   useEffect(() => {
     let live = true
-    void loadSnapshot().then(s => { if (live) setSaved(s) })
-    return () => { live = false }
+    const read = () => void loadSnapshot().then(s => { if (live) setSaved(s) })
+    read()
+    // A cloud download writes the season, then the career: look again.
+    const stop = useCareerStore.subscribe(read)
+    return () => { live = false; stop() }
   }, [])
 
   const once = (act: () => void) => {

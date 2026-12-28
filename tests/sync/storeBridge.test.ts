@@ -1,10 +1,23 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+const mem = vi.hoisted(() => new Map<string, string>())
+vi.mock('@capacitor/preferences', () => ({
+  Preferences: {
+    set: vi.fn(async ({ key, value }: { key: string; value: string }) => { mem.set(key, value) }),
+    get: vi.fn(async ({ key }: { key: string }) => ({ value: mem.get(key) ?? null })),
+    remove: vi.fn(async ({ key }: { key: string }) => { mem.delete(key) }),
+  },
+}))
 import {
-  setCloudClient, pushCloudSave, readLocalSnapshot, startAchievementSync,
+  setCloudClient, pushCloudSave, readLocalSnapshot, startAchievementSync, applyRemoteSnapshot,
 } from '@sync/storeBridge'
 import { ACHIEVEMENTS } from '@sync/achievements'
 import { offlineClient, type PlayGamesClient } from '@sync/index'
 import { useCareerStore } from '@state/careerStore'
+import { useSeasonStore } from '@state/seasonStore'
+import { careerSnapshotFrom } from '@state/careerPersistence'
+import { SAVE_KEY, SAVE_VERSION, type SeasonSnapshot } from '@state/seasonPersistence'
+import { CLOUD_SAVE_VERSION, type CloudSnapshot } from '@sync/cloudSave'
 
 /*
  * The injection seam.
@@ -132,5 +145,40 @@ describe('startAchievementSync', () => {
     })
     await new Promise(r => setTimeout(r, 30))
     expect(unlocked).toEqual([])
+  })
+})
+
+describe('applyRemoteSnapshot during First Call (R15)', () => {
+  const SEASON: SeasonSnapshot = {
+    v: SAVE_VERSION, resumePhase: 'development', playerDriverId: 'd_voss',
+    selectedTeamId: 'apex', selectedCircuitId: 'veloce', raceIndex: 4,
+    standings: [{ driverId: 'd_voss', points: 43 }], playerStrategy: null,
+    attemptNonce: 0, devPoints: 60, purchasedTiers: {}, rivalDevelopment: {},
+    lastRaceResults: null, lastRaceEvents: null, resultPending: false, pendingRace: null,
+    qualifyingResult: null, sprintAttemptNonce: 0, sprintStrategy: null,
+    lastSprintResults: null, lastSprintEvents: null, sprintPending: false, pendingSprint: null, sprintBanked: false,
+  }
+  const remote = (): CloudSnapshot => {
+    useCareerStore.getState().beginCareer()
+    const career = careerSnapshotFrom(useCareerStore.getState())!
+    useCareerStore.getState().endCareer()
+    return { v: CLOUD_SAVE_VERSION, career, season: SEASON, savedAt: 1 }
+  }
+
+  beforeEach(() => {
+    mem.clear()
+    useSeasonStore.setState({ phase: 'menu', playerDriverId: null, raceIndex: 0 })
+  })
+
+  it.each(['first_call', 'first_call_racing', 'first_call_result'] as const)('saves the season but stays in %s', async phase => {
+    useSeasonStore.setState({ phase })
+    await applyRemoteSnapshot(remote())
+    expect(useSeasonStore.getState()).toMatchObject({ phase, playerDriverId: null, raceIndex: 0 })
+    expect(JSON.parse(mem.get(SAVE_KEY)!)).toEqual(SEASON)
+  })
+
+  it('still resumes the season anywhere else', async () => {
+    await applyRemoteSnapshot(remote())
+    expect(useSeasonStore.getState()).toMatchObject({ phase: 'development', raceIndex: 4 })
   })
 })

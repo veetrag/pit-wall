@@ -3,7 +3,7 @@ import { isFirstCareerRace } from '@state/buildRaceConfig'
 import { useCareerStore, type StintFacts } from '@state/careerStore'
 import { longestStint } from '@state/careerStats'
 import { useRaceStore } from '@state/raceStore'
-import { useSeasonStore } from '@state/seasonStore'
+import { useSeasonStore, isFirstCallPhase } from '@state/seasonStore'
 import { useClockStore } from '@state/clockStore'
 import { useSettingsStore } from '@state/settingsStore'
 import { useDebriefStore } from '@state/debriefStore'
@@ -36,8 +36,6 @@ export function summarise(raceState: RaceState, tyreChanges: readonly number[]):
       : null,
   }
 }
-
-const inFirstCall = (p: string) => p === 'first_call' || p === 'first_call_racing' || p === 'first_call_result'
 
 export function RaceWatcher() {
   const racePhase = useRaceStore(s => s.phase)
@@ -94,7 +92,7 @@ export function RaceWatcher() {
   useEffect(() => {
     const prev = prevFirstCallPhaseRef.current
     prevFirstCallPhaseRef.current = seasonPhase
-    if (!inFirstCall(prev) || inFirstCall(seasonPhase)) return
+    if (!isFirstCallPhase(prev) || isFirstCallPhase(seasonPhase)) return
     if (firstCallResetRef.current !== null) { clearTimeout(firstCallResetRef.current); firstCallResetRef.current = null }
     setIntervalOverride(null)
     setSpeed(0)
