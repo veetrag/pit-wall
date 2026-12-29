@@ -59,17 +59,17 @@ function findOption(config: RaceConfig, seed: number, calls: readonly PlayerCall
   return null
 }
 
-const toFrame = (s: Readonly<RaceState>): RaceState => ({ ...s, sectorResults: [] })
+export const toFrame = (s: Readonly<RaceState>): RaceState => ({ ...s, sectorResults: [] })
 
 const playerOf = (s: Readonly<RaceState>) => s.cars.find(c => c.isPlayer)!
 
-function finishPosition(state: RaceState): number {
+export function finishPosition(state: RaceState): number {
   const p = playerOf(state)
   return p.retired ? state.cars.length + 1 : p.position
 }
 
 /** Records the player's position at each lap end (sector 0), until they retire. */
-function lapRecorder(initial: number[], retired: boolean) {
+export function lapRecorder(initial: number[], retired: boolean) {
   const positions = initial.slice()
   let done = retired
   return {

@@ -74,7 +74,8 @@ export function initRace(config: RaceConfig): RaceState {
     const playerChose = isPlayer && !!config.playerStrategyOverride
     const baseStrategy = (isPlayer && config.playerStrategyOverride)
       ? config.playerStrategyOverride
-      : config.strategies.find(s => s.teamId === driver.teamId) ?? {
+      : (!isPlayer ? config.driverStrategyOverrides?.[driver.id] : undefined)
+        ?? config.strategies.find(s => s.teamId === driver.teamId) ?? {
           teamId: driver.teamId, startCompound: 'M' as const, plannedStops: [],
         }
     // The player's own pick is never overridden -- they chose it in race setup,

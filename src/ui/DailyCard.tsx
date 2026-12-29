@@ -15,7 +15,7 @@ const LONG = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })
 const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 
 /** The designed loading moment: a chevron sweeping a slanted strip, like a car on its formation lap. */
-function DailyLoader({ failed, reducedMotion, label }: { failed: boolean; reducedMotion: boolean; label: string }) {
+export function DailyLoader({ failed, reducedMotion, label }: { failed: boolean; reducedMotion: boolean; label: string }) {
   return (
     <section className="slant-lg" aria-label={label} aria-busy={!failed}
       style={{ background: 'var(--grape)', padding: '24px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -37,7 +37,10 @@ function DailyLoader({ failed, reducedMotion, label }: { failed: boolean; reduce
   )
 }
 
-export function DailyCard() {
+const EYEBROW = { fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, letterSpacing: 1.5, color: 'var(--lilac-dim)' } as const
+
+/** `compact` is the home-screen row: title, situation line, best and PLAY. */
+export function DailyCard({ compact = false }: { compact?: boolean }) {
   const today = useDailyStore(s => s.today)
   const status = useDailyStore(s => s.status)
   const best = useDailyStore(s => (s.today ? s.bestFor(s.today) : null))
@@ -67,8 +70,37 @@ export function DailyCard() {
     useSeasonStore.getState().startScenarioPhase()
   }
 
+  const label = `Daily challenge for ${LONG.format(day)}`
+  const bestText = best ? `TODAY'S BEST ${best.position === null ? 'DNF' : `P${best.position}`}${best.met ? ' ✓' : ''}` : null
+
+  if (compact) {
+    // Two deliberate lines: where you are, then what to do about it.
+    const situation = [
+      d.expect.safetyCarOut ? '⚠ SAFETY CAR' : d.expect.vscOut ? '⚠ VSC' : null,
+      `P${d.expect.position}`, `${d.expect.lapsRemaining} LAPS LEFT`,
+    ].filter(Boolean).join(' · ') + `\n${goalLabel(d.goal.position)}`
+    return (
+      <section aria-label={label} className="slant-lg"
+        style={{ background: 'var(--grape)', padding: '12px 22px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={EYEBROW}>{`DAILY · ${SHORT.format(day).toUpperCase()}`}</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 24, lineHeight: 1.05, textTransform: 'uppercase', color: 'var(--white)', overflowWrap: 'anywhere' }}>
+            {circuitName}
+          </div>
+          <div style={{ marginTop: 2, fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 12, color: 'var(--lilac)', whiteSpace: 'pre-line' }}>{situation}</div>
+          <div aria-live="polite">
+            {bestText && <div style={{ marginTop: 2, fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 12, color: best?.met ? 'var(--gain)' : 'var(--lilac-dim)' }}>{bestText}</div>}
+          </div>
+        </div>
+        {/* Secondary: volt belongs to the home screen's one primary button. */}
+        <KitButton variant="secondary" size="sm" haptic={false} ariaLabel="Play the daily challenge" onClick={play}
+          style={{ background: 'var(--dusk)', flexShrink: 0 }}>PLAY</KitButton>
+      </section>
+    )
+  }
+
   return (
-    <motion.section {...snapIn(reducedMotion, 0)} aria-label={`Daily challenge for ${LONG.format(day)}`} className="slant-lg"
+    <motion.section {...snapIn(reducedMotion, 0)} aria-label={label} className="slant-lg"
       style={{ background: 'var(--grape)', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -97,7 +129,7 @@ export function DailyCard() {
         {goalLabel(d.goal.position)}
       </div>
       <div aria-live="polite">
-        {best && <Pill tone={best.met ? 'volt' : 'dusk'}>{`TODAY'S BEST ${best.position === null ? 'DNF' : `P${best.position}`}${best.met ? ' ✓' : ''}`}</Pill>}
+        {best && <Pill tone={best.met ? 'volt' : 'dusk'}>{bestText}</Pill>}
       </div>
       <KitButton variant="primary" size="md" ariaLabel="Play the daily challenge" onClick={play}>PLAY</KitButton>
     </motion.section>

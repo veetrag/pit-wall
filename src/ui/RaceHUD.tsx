@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useRaceStore } from '@state/raceStore'
 import { thermalStatus } from '@engine/index'
 import { useClockStore, type GameSpeed } from '@state/clockStore'
 import { useCoachStore } from '@state/coachStore'
+import { useSeasonStore } from '@state/seasonStore'
 import { useCoachingActive, useNewCoachMarkOwed } from '@hooks/useCoachingActive'
 import { useSafetyCarOnlyDeployCount } from '@hooks/useSafetyCar'
 import { LEGACY_COACH_MARKS } from '@state/coachMarks'
@@ -19,6 +20,7 @@ import { PaceModeToggle } from './PaceModeToggle'
 import { PitPanel, PitButton } from './PitPanel'
 import { WeatherStrip, WeatherChip } from './WeatherStrip'
 import { HudAlert } from './HudAlert'
+import { DuelStrip } from './DuelStrip'
 import { RadioRequest } from './RadioRequest'
 import { CommentaryTicker } from './CommentaryTicker'
 import { TelemetryZone } from './TelemetryZone'
@@ -30,7 +32,9 @@ import { RedFlagCard } from './RedFlagCard'
 import { ScOutlook } from './ScOutlook'
 import { Component, type ReactNode } from 'react'
 import { useUiTap } from '@hooks/useUiTap'
-import { useReducedMotion, PRESS, ScreenFrame, HOLD_EXIT } from '@ui/kit'
+import { useShortViewport } from '@hooks/useShortViewport'
+import { useHaptics, ImpactStyle } from '@hooks/useHaptics'
+import { useReducedMotion, PRESS, ScreenFrame, HOLD_EXIT, snapIn } from '@ui/kit'
 
 class CanvasBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   constructor(props: { children: ReactNode }) { super(props); this.state = { error: null } }
@@ -92,12 +96,14 @@ function SpeedControl() {
   )
 }
 
-export function StatusBar({ rerun = false }: { rerun?: boolean }) {
+export function StatusBar({ rerun = false, watchOnly = false }: { rerun?: boolean; watchOnly?: boolean }) {
   const raceState = useRaceStore(s => s.raceState)
   const config = useRaceStore(s => s.config)
   const phase = useRaceStore(s => s.phase)
 
   if (!raceState || phase === 'idle') return null
+  // First Call holds on the finished race, where lap + 1 is one past the end.
+  const lap = watchOnly ? Math.min(raceState.lap + 1, raceState.totalLaps) : raceState.lap + 1
 
   return (
     <div style={{
@@ -121,16 +127,16 @@ export function StatusBar({ rerun = false }: { rerun?: boolean }) {
         }}>
           {/* Big Shoulders has no tabular figures (tnum is a no-op): a box sized
               to the total's digit count, reserved after the counter, keeps it from twitching each lap. */}
-          <span data-testid="lap-counter">L{raceState.lap + 1}<span style={{ color: 'var(--lilac-dim)' }}>/{raceState.totalLaps}</span></span>
-          <span data-testid="lap-reserve" aria-hidden="true" style={{ visibility: 'hidden' }}>{'0'.repeat(Math.max(0, String(raceState.totalLaps).length - String(raceState.lap + 1).length))}</span>
+          <span data-testid="lap-counter">L{lap}<span style={{ color: 'var(--lilac-dim)' }}>/{raceState.totalLaps}</span></span>
+          <span data-testid="lap-reserve" aria-hidden="true" style={{ visibility: 'hidden' }}>{'0'.repeat(Math.max(0, String(raceState.totalLaps).length - String(lap).length))}</span>
         </div>
       </div>
       {/* The SC meter lives on the track band (TrackBand), not here: with it in
           this cluster the row was 382px wide and covered the lap counter on
           every phone under ~450px (2.2 plan, finding 1). */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-        <SpeedControl />
-        <SettingsPanel />
+        {!watchOnly && <SpeedControl />}
+        {!watchOnly && <SettingsPanel />}
       </div>
     </div>
   )
@@ -196,6 +202,64 @@ function FinishBanner() {
     </motion.div>
   )
 }
+
+function playerFinish(s: ReturnType<typeof useRaceStore.getState>): string {
+  const p = s.raceState?.cars.find(c => c.isPlayer)
+  return p && !p.retired ? `P${p.position}` : 'DNF'
+}
+
+/**
+ * The flag, spoken. A live region only announces text that changes inside it,
+ * so this is mounted for the whole First Call race and filled at the finish.
+ */
+function FlagStatus() {
+  const said = useRaceStore(s => s.phase === 'finished'
+    ? `Chequered flag. ${playerFinish(s) === 'DNF' ? 'You did not finish.' : `You finished ${playerFinish(s)}.`}`
+    : '')
+  return <span role="status" data-testid="flag-status" style={VISUALLY_HIDDEN}>{said}</span>
+}
+
+/**
+ * First Call's flag (2.5 polish P5): a beat to read where you finished, over the
+ * frozen race, before the result screen takes it.
+ */
+function ChequeredBanner() {
+  const reduced = useReducedMotion()
+  const finish = useRaceStore(playerFinish)
+  // The flag is felt as well as seen: once, as it falls, harder for a win.
+  const { impact } = useHaptics()
+  const felt = useRef(false)
+  useEffect(() => {
+    if (felt.current) return
+    felt.current = true
+    impact(finish === 'P1' ? ImpactStyle.Heavy : ImpactStyle.Light)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <motion.div
+      {...snapIn(reduced)}
+      data-testid="chequered-banner" className="slant-lg"
+      style={{
+        position: 'absolute', top: 'calc(var(--safe-top) + 104px)', left: 8, right: 8, zIndex: 50,
+        background: 'var(--white)', color: 'var(--ink)', textAlign: 'center', padding: '12px 0',
+        fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 32, lineHeight: 1,
+      }}
+    >
+      <span aria-hidden="true" style={CHEQUERS} />
+      <span style={{ display: 'block', padding: '10px 0' }}>{`CHEQUERED FLAG · ${finish}`}</span>
+      <span aria-hidden="true" style={CHEQUERS} />
+    </motion.div>
+  )
+}
+
+const VISUALLY_HIDDEN = {
+  position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap',
+} as const
+
+const CHEQUERS = {
+  display: 'block', height: 12,
+  backgroundImage: 'conic-gradient(var(--ink) 25%, var(--white) 0 50%, var(--ink) 0 75%, var(--white) 0)',
+  backgroundSize: '12px 12px',
+} as const
 
 /**
  * Retires the first-race tutorial once both coach marks have been dismissed.
@@ -286,12 +350,25 @@ export function useNewTutorialMarks(): void {
   }, [racePhase, scOwed, windowOwed, tempOwed, deployCount, lapsToStop, coldOutLap, request])
 }
 
-export function RaceHUD({ rerun = false }: { rerun?: boolean }) {
+/**
+ * `watchOnly` is First Call (2.5 §5.2-5.3): the race on screen was computed
+ * before it plays, so nothing that could change or freeze it is mounted -- no
+ * pit, pace, speed, settings, radio question or coach mark (a mark pauses).
+ */
+export function RaceHUD({ rerun = false, watchOnly = false }: { rerun?: boolean; watchOnly?: boolean }) {
+  // Behind the First Call briefing the HUD is scenery: not read, not focusable.
+  const briefing = useSeasonStore(s => watchOnly && s.phase === 'first_call')
   const phase = useRaceStore(s => s.phase)
   useRetireCoachTutorial()
   useTutorialMarks()
   useNewTutorialMarks()
   const live = phase === 'racing' || phase === 'starting' || phase === 'red_flag'
+  // On a short phone the duel strip and a radio banner leave the tower about
+  // three rows: watch-only drops the ticker and centres the player in three,
+  // or their own row is the one cut off.
+  const short = useShortViewport()
+  const cramped = watchOnly && short
+  const ticker = live && !cramped
 
   return (
     <ScreenFrame label="Race">
@@ -300,33 +377,37 @@ export function RaceHUD({ rerun = false }: { rerun?: boolean }) {
 
       <AnimatePresence initial={false}>
         {phase === 'idle' ? (
-          <StartScreen key="start" />
+          // First Call starts its own race: no start screen on the way in.
+          !watchOnly && <StartScreen key="start" />
         ) : (
           <motion.div
             key="race"
             data-testid="race-hud-body"
             // The RED FLAG card owns the screen: nothing behind it is read or tappable.
-            aria-hidden={phase === 'red_flag' || undefined}
-            inert={phase === 'red_flag' || undefined}
+            aria-hidden={phase === 'red_flag' || briefing || undefined}
+            inert={phase === 'red_flag' || briefing || undefined}
             initial={{ opacity: 0, zIndex: 1 }}
             animate={{ opacity: 1, zIndex: 1 }}
             exit={HOLD_EXIT}
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)', boxSizing: 'border-box', background: 'var(--ink)', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}
           >
-            {phase === 'finished' && <FinishBanner />}
+            {phase === 'finished' && (watchOnly ? <ChequeredBanner /> : <FinishBanner />)}
+            {watchOnly && <FlagStatus />}
             {phase === 'starting' && <StartLights />}
 
             {/* Status bar: circuit · lap · speed controls */}
-            <StatusBar rerun={rerun} />
+            <StatusBar rerun={rerun} watchOnly={watchOnly} />
 
             <TrackBand live={live} />
 
             {/* HUD alert slot — collapsed when there is nothing to say */}
-            {live && <RadioRequest />}
-            {live && <HudAlert />}
+            {live && !watchOnly && <RadioRequest />}
+            {/* First Call: what to watch. It stays through the flag, so nothing jumps. */}
+            {watchOnly && (live || phase === 'finished') && <DuelStrip />}
+            {live && <HudAlert watchOnly={watchOnly} />}
 
             {/* Neutral broadcast ticker — factual events, any car */}
-            {live && <CommentaryTicker />}
+            {ticker && <CommentaryTicker />}
 
             {/* Safety car — spec section 6 surface 1, above the tower because
                 its consequence (the field bunching) is read in the tower. */}
@@ -336,72 +417,78 @@ export function RaceHUD({ rerun = false }: { rerun?: boolean }) {
             {live && <StewardToast />}
 
             <div style={{ flex: 1, overflow: 'hidden', margin: '8px 8px 0', minHeight: 0 }}>
-              <TimingTower />
+              <TimingTower maxRows={cramped ? 3 : undefined} />
             </div>
 
-            {live && (
-              <div style={{ flexShrink: 0, margin: '6px 8px 0' }}>
+            {(live || (watchOnly && phase === 'finished')) && (
+              <div style={{ flexShrink: 0, margin: watchOnly ? '6px 8px 10px' : '6px 8px 0' }}>
                 <TelemetryZone />
               </div>
             )}
 
             {/* The player's levers, at the bottom for thumb reach */}
-            <div style={{
-              padding: '8px 8px 10px', flexShrink: 0,
-              display: 'flex', gap: 8, alignItems: 'stretch',
-            }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <PaceModeToggle />
+            {!watchOnly && (
+              <div style={{
+                padding: '8px 8px 10px', flexShrink: 0,
+                display: 'flex', gap: 8, alignItems: 'stretch',
+              }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <PaceModeToggle />
+                </div>
+                <PitButton />
               </div>
-              <PitButton />
-            </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      <PitPanel />
+      {!watchOnly && <PitPanel />}
       <RedFlagCard />
 
-      <CoachMark
-        id="timing_tower"
-        title="READ THE TOWER"
-        body="Every car, in order, with the gap to the one ahead. Your row is the yellow one. Those gaps are the whole game — when one falls under a second, a move is on."
-      />
-      <CoachMark
-        id="pace_modes"
-        title="PACE COSTS TYRES"
-        body="PUSH buys lap time and spends tyre life. SAVE does the opposite. There is no free setting — every second you gain now is a second you may give back when the rubber goes."
-      />
-      <CoachMark
-        id="tyre_cliff"
-        title="THE CLIFF IS COMING"
-        body="Tyre pace falls away gently, then collapses. That gauge is counting down the laps until it does — once you are past it you lose far more than a pit stop costs."
-      />
-      <CoachMark
-        id="projection"
-        title="WHAT PITTING COSTS YOU"
-        body="This is where you would rejoin if you boxed right now, traffic included. Compare it with where you are before you commit."
-      />
-      <CoachMark
-        id="safety_car"
-        title="NEUTRALISED: PITTING IS CHEAP"
-        body="Under a safety car or VSC a stop costs far less, so if yours is close, this is the moment."
-      />
-      <CoachMark
-        id="pit_window"
-        title="YOUR STOP IS CLOSE"
-        body="Your planned stop is two laps away: open PIT to see where you'd rejoin, or let the plan run."
-      />
-      <CoachMark
-        id="radio_request"
-        title="YOUR DRIVER IS ASKING"
-        body="Answer YES or NO before the bar runs out. No answer means no."
-      />
-      <CoachMark
-        id="tyre_temp"
-        title="COLD TYRES"
-        body="Fresh tyres start cold. Hards take longer to switch on — on a cool track they may never reach the window. Watch the temperature band."
-      />
+      {!watchOnly && (
+        <>
+          <CoachMark
+            id="timing_tower"
+            title="READ THE TOWER"
+            body="Every car, in order, with the gap to the one ahead. Your row is the yellow one. Those gaps are the whole game — when one falls under a second, a move is on."
+          />
+          <CoachMark
+            id="pace_modes"
+            title="PACE COSTS TYRES"
+            body="PUSH buys lap time and spends tyre life. SAVE does the opposite. There is no free setting — every second you gain now is a second you may give back when the rubber goes."
+          />
+          <CoachMark
+            id="tyre_cliff"
+            title="THE CLIFF IS COMING"
+            body="Tyre pace falls away gently, then collapses. That gauge is counting down the laps until it does — once you are past it you lose far more than a pit stop costs."
+          />
+          <CoachMark
+            id="projection"
+            title="WHAT PITTING COSTS YOU"
+            body="This is where you would rejoin if you boxed right now, traffic included. Compare it with where you are before you commit."
+          />
+          <CoachMark
+            id="safety_car"
+            title="NEUTRALISED: PITTING IS CHEAP"
+            body="Under a safety car or VSC a stop costs far less, so if yours is close, this is the moment."
+          />
+          <CoachMark
+            id="pit_window"
+            title="YOUR STOP IS CLOSE"
+            body="Your planned stop is two laps away: open PIT to see where you'd rejoin, or let the plan run."
+          />
+          <CoachMark
+            id="radio_request"
+            title="YOUR DRIVER IS ASKING"
+            body="Answer YES or NO before the bar runs out. No answer means no."
+          />
+          <CoachMark
+            id="tyre_temp"
+            title="COLD TYRES"
+            body="Fresh tyres start cold. Hards take longer to switch on — on a cool track they may never reach the window. Watch the temperature band."
+          />
+        </>
+      )}
     </ScreenFrame>
   )
 }

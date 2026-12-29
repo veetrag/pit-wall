@@ -21,6 +21,40 @@ const CLASSICS = SCENARIOS.filter(s => packOf(s) === 'historic')
 /** The hub's tabs. 'starts' is rendered from Task 19 (MY STARTS). */
 export type HubTab = 'scenarios' | 'classics' | 'daily' | 'starts'
 
+/** The one-call opener (2.5 §5.4), replayable from the top of the core list. */
+function FirstCallRow() {
+  const uiTap = useUiTap()
+  const reducedMotion = useSettingsStore(s => s.reducedMotion)
+  const startFirstCall = useSeasonStore(s => s.startFirstCall)
+  const spec = GAME.firstCall
+  const circuitName = GAME.circuits[spec.circuitId]?.name ?? spec.circuitId
+  return (
+    <motion.button
+      type="button" className="slant-lg kit-focus" {...snapIn(reducedMotion)}
+      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
+      onClick={() => { uiTap(); startFirstCall('scenarios') }}
+      style={{
+        flexShrink: 0, border: 'none', cursor: 'pointer', textAlign: 'left', minHeight: 76, padding: '14px 20px 14px 24px',
+        background: 'var(--grape)', boxShadow: 'inset 6px 0 0 var(--volt)',
+        display: 'flex', alignItems: 'center', gap: 12,
+      }}
+    >
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{
+          fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 28,
+          lineHeight: 1, textTransform: 'uppercase', color: 'var(--white)',
+        }}>
+          FIRST CALL
+        </span>
+        <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 12, letterSpacing: 1, color: 'var(--lilac-dim)' }}>
+          {circuitName.toUpperCase()}
+        </span>
+      </span>
+      <CircuitOutline circuitId={spec.circuitId} width={72} height={56} label={`${circuitName} layout`} />
+    </motion.button>
+  )
+}
+
 /** The scenario's best finish so far: volt with a tick once the goal is met. */
 function BestPill({ best }: { best: ScenarioBest }) {
   const p = best.position === null ? 'DNF' : `P${best.position}`
@@ -164,6 +198,7 @@ export function ScenarioSelect() {
       </div>
       <div role="tabpanel" id="challenges-panel" aria-labelledby={`challenges-tab-${tab}`}
         style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {tab === 'scenarios' && <FirstCallRow />}
         {tab === 'daily'
           ? <DailyCard />
           : tab === 'starts'

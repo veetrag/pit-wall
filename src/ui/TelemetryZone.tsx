@@ -59,6 +59,27 @@ export function thermalMeter(raceState: RaceState | null, config: RaceConfig | n
   return { zone: st.zone, pos, grainLaps: st.grainLaps }
 }
 
+/**
+ * The gauge on the player's current tyre, read from the race: the HUD's, and
+ * the First Call briefing's, which covers the HUD (2.5 polish 2 B).
+ */
+export function PlayerTyreMeter() {
+  const raceState = useRaceStore(s => s.raceState)
+  const config    = useRaceStore(s => s.config)
+  const cliff = cliffStatus(raceState, config)
+  if (!cliff || cliff.retired) return null
+  return (
+    <TyreMeter
+      compound={cliff.player.compound}
+      wear={Math.min(1, Math.max(0, cliff.fraction))}
+      lapsOnTyre={cliff.player.tyreAge}
+      cliffLaps={cliff.cliffIn}
+      pastCliff={cliff.pastCliff}
+      thermal={thermalMeter(raceState, config)}
+    />
+  )
+}
+
 export function TelemetryZone() {
   const raceState = useRaceStore(s => s.raceState)
   const config    = useRaceStore(s => s.config)
@@ -78,9 +99,6 @@ export function TelemetryZone() {
   // coach mark that fires on a different definition of "the cliff is coming"
   // than the meter draws is a tutorial that points at the wrong thing.
   const cliff = cliffStatus(raceState, config)
-  // Same rule: pure, above the returns (2.1 tyre temperature; undefined while off).
-  const thermal = thermalMeter(raceState, config)
-
   const approaching = cliff !== null && !cliff.retired && cliff.cliffIn !== null &&
     cliff.cliffIn <= 5 && !cliff.pastCliff
   useEffect(() => {
@@ -89,7 +107,7 @@ export function TelemetryZone() {
 
   if (!raceState || !config || cliff === null) return null
 
-  const { player, fraction, cliffIn, pastCliff } = cliff
+  const { player, cliffIn, pastCliff } = cliff
 
   if (player.retired) {
     return (
@@ -123,14 +141,7 @@ export function TelemetryZone() {
       background: 'var(--night)',
       flexShrink: 0, color: 'var(--white)',
     }}>
-      <TyreMeter
-        compound={player.compound}
-        wear={Math.min(1, Math.max(0, fraction))}
-        lapsOnTyre={player.tyreAge}
-        cliffLaps={cliffIn}
-        pastCliff={pastCliff}
-        thermal={thermal}
-      />
+      <PlayerTyreMeter />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span style={{
           color: 'var(--lilac)', fontSize: 13, fontWeight: 700, letterSpacing: 0.5,

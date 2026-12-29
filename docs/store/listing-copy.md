@@ -238,6 +238,14 @@ and the podium pays for it turns a perceived bug into the stated premise.
 
 ---
 
+## What's new — 2.5
+
+New to Pit Wall? Your first launch now opens on one race-deciding call: lap 46 of 56 at Bengaluru, and you're leading. Stay out or box? Watch it play out, see the other future side by side, then watch both. The home screen now leads with what's next, today's Daily and your championship neighbours. Already have a season or career? You won't be sent into it; find First Call in Scenarios.
+
+388 / 500 characters.
+
+---
+
 ## What's new — 2.4
 
 What if you'd boxed a lap earlier? After each race the debrief now leads with the call that mattered most, and judges it on the forecast you had, separately from luck. Watch a replay of your race against the same race with the other call, then take control from that lap and try it yourself. On Pro, the pit panel no longer shows the recovery estimate.

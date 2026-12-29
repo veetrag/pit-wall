@@ -1,5 +1,5 @@
 import { useCareerStore } from '@state/careerStore'
-import { useSeasonStore } from '@state/seasonStore'
+import { useSeasonStore, isFirstCallPhase } from '@state/seasonStore'
 import {
   careerSnapshotFrom, loadCareer, saveCareer,
 } from '@state/careerPersistence'
@@ -45,6 +45,10 @@ export function readLocalSnapshot(): CloudSnapshot | null {
  * hydrates from storage on mount, so if the stores were updated first, a
  * remount could read the old save back over the download. Writing first makes
  * the two orders agree.
+ *
+ * During First Call the season is saved but not resumed: resuming changes the
+ * phase and would pull the player out of the race. Its CONTINUE SEASON button
+ * and the menu both read the save.
  */
 export async function applyRemoteSnapshot(snap: CloudSnapshot): Promise<void> {
   await saveCareer(snap.career)
@@ -52,7 +56,8 @@ export async function applyRemoteSnapshot(snap: CloudSnapshot): Promise<void> {
   else await clearSnapshot()
 
   useCareerStore.getState().resumeCareer(snap.career)
-  if (snap.season) useSeasonStore.getState().resumeSeason(snap.season)
+  const season = useSeasonStore.getState()
+  if (snap.season && !isFirstCallPhase(season.phase)) season.resumeSeason(snap.season)
 }
 
 /**

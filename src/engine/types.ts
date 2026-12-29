@@ -567,6 +567,11 @@ export interface RaceConfig {
   drivers: DriverSpec[]
   teams: TeamSpec[]
   strategies: StrategyPlan[]
+  // Pins one AI driver's plan, keyed by driverId, in place of the team's
+  // `strategies` entry. Never applies to the player car. ABSENT means every car
+  // runs its team plan -- byteIdentity, the Monte-Carlo bands and the scenarios
+  // depend on that fallback being byte-identical, so do not make this required.
+  driverStrategyOverrides?: Record<string, StrategyPlan>
   playerDriverId: string
   seed: number
   weatherSeed?: number

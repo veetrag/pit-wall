@@ -56,6 +56,39 @@ describe('ReplayScreen (2.4 §5.4)', () => {
     expect(screen.getByRole('group', { name: 'Other call' }).textContent).toContain(word)
   })
 
+  it("fills a prepared replay's slots, and only a prepared one's", () => {
+    render(<ReplayScreen />)
+    expect(screen.queryByTestId('slot')).toBeNull()
+    act(() => {
+      useReplayStore.getState().openPrepared(data, { you: 'A', ghost: 'B' }, job.config, {
+        Panel: ({ frame }) => <div data-testid="slot">{frame.lap}</div>,
+        cardNote: frame => `NOTE ${frame.lap}`,
+      })
+    })
+    expect(screen.getByTestId('slot').textContent).toBe(String(data.real[0]!.lap))
+    expect(screen.getByRole('group', { name: 'Your race' }).textContent).toContain(`NOTE ${data.real[0]!.lap}`)
+    act(() => { useReplayStore.getState().close() })
+    expect(useReplayStore.getState().slots).toBeNull()
+  })
+
+  it('shows the ghost-vs-you delta, unless a prepared replay turns it off', () => {
+    render(<ReplayScreen />)
+    const i = data.real.length - 4
+    const ghost = () => screen.getByRole('group', { name: 'Other call' }).textContent
+    const DELTA = /\d\.\ds (ahead|behind)|level/
+    act(() => { useReplayStore.getState().seek(i) })
+    expect(ghost()).toMatch(DELTA) // a judged race
+    const prepared = (hideCarGap: boolean) => act(() => {
+      useReplayStore.getState().openPrepared(data, { you: 'A', ghost: 'B' }, job.config, { hideCarGap, cardNote: () => 'NOTE' })
+      useReplayStore.getState().seek(i)
+    })
+    prepared(false)
+    expect(ghost()).toMatch(DELTA)
+    prepared(true)
+    expect(ghost()).not.toMatch(DELTA)
+    expect(ghost()).toContain('NOTE')
+  })
+
   it('✕ closes', () => {
     render(<ReplayScreen />)
     fireEvent.click(screen.getByRole('button', { name: 'Close replay' }))

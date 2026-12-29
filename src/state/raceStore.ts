@@ -13,7 +13,7 @@ import type { Difficulty } from './settingsStore'
 import type { PlayerStrategyChoice } from './seasonStore'
 import type { UpgradeOverlayInput } from './upgradeOverlay'
 import type { ActiveChallenge } from './scenarioStore'
-import { buildRaceConfig, buildScenarioConfig } from './buildRaceConfig'
+import { buildRaceConfig, buildScenarioConfig, type RivalPin } from './buildRaceConfig'
 import { buildConfigFromRecipe, type RaceRecipe, type LapsPercent, type WeatherMix } from './raceRecipe'
 import { startScenario } from '@engine/scenario'
 import { handoverFromCalls } from '@engine/customStart'
@@ -95,7 +95,8 @@ interface RaceStore {
   recipe: RaceRecipe | null
   startRace: () => void
   startSeasonRace: (playerDriverId: string, seed: number, circuitId?: string, difficulty?: Difficulty, playerStrategy?: PlayerStrategyChoice | null, upgrades?: UpgradeOverlayInput | null, gridOrder?: string[], dryStart?: boolean, opts?: SeasonRaceOptions) => void
-  startScenarioRace: (spec: { circuitId: string; seed: number; playerDriverId: string; startLap: number; sprint?: boolean }) => void
+  /** `watchOnly`: the player has no controls in this race (First Call). */
+  startScenarioRace: (spec: { circuitId: string; seed: number; playerDriverId: string; startLap: number; sprint?: boolean; rivalPin?: RivalPin; watchOnly?: boolean }) => void
   /** Enters a custom start at its handover: rebuilds the race from spec.recipe + spec.calls, keeping the live rng. No-op without both. */
   startCustomStartRace: (spec: ActiveChallenge) => void
   /**
@@ -224,7 +225,7 @@ export const useRaceStore = create<RaceStore>((set, get) => ({
   startScenarioRace(spec) {
     const config = buildScenarioConfig(spec)
     const { state, rng } = startScenario(config, spec.startLap)
-    set({ phase: 'racing', config, raceState: state, rng, projectionResult: null, pitPanelOpen: false, playerInPit: false, playerCalls: [], stepCount: 0, pitEndTime: 0, pitLaneLoss: 0, lastStopTime: 0, lastStopSlow: 0, lastStopQueue: 0, hudAlerts: [], radioState: makeRadioState(state, config), radioRequest: null, requestTracker: makeRequestTracker(), playerTyreChanges: [], recipe: null })
+    set({ phase: 'racing', config, raceState: state, rng, projectionResult: null, pitPanelOpen: false, playerInPit: false, playerCalls: [], stepCount: 0, pitEndTime: 0, pitLaneLoss: 0, lastStopTime: 0, lastStopSlow: 0, lastStopQueue: 0, hudAlerts: [], radioState: { ...makeRadioState(state, config), watchOnly: spec.watchOnly }, radioRequest: null, requestTracker: makeRequestTracker(), playerTyreChanges: [], recipe: null })
   },
 
   startCustomStartRace(spec) {
@@ -304,9 +305,9 @@ export const useRaceStore = create<RaceStore>((set, get) => ({
     const chargedLoss = autoStopped ? autoLoss : get().pitLaneLoss
     const stillInPit = autoStopped || (playerInPit && playerNow < pitEndTime + chargedLoss)
 
-    const nextRadio = processRadioTick(nextState, config, radioState, (msg, severity, replaceKey) => {
+    const nextRadio = processRadioTick(nextState, config, radioState, (msg, severity, replaceKey, advice) => {
       const id = `alert-${++alertCounter}`
-      set(s => ({ hudAlerts: upsertAlert(s.hudAlerts, { id, severity, category: 'RADIO', message: msg, icon: '📻', ...(replaceKey ? { replaceKey } : {}) }) }))
+      set(s => ({ hudAlerts: upsertAlert(s.hudAlerts, { id, severity, category: 'RADIO', message: msg, icon: '📻', ...(replaceKey ? { replaceKey } : {}), ...(advice ? { advice } : {}) }) }))
     })
 
     // Driver radio requests (spec 1.6 §2). A plan stop answers a pending box
@@ -365,7 +366,7 @@ export const useRaceStore = create<RaceStore>((set, get) => ({
       const id = `alert-${++alertCounter}`
       set(s => ({
         pitPanelOpen: false,
-        hudAlerts: [...s.hudAlerts, { id, severity: 'caution' as const, category: 'RADIO', message: 'Red flag — choose your restart tyre.', icon: '📻' }],
+        hudAlerts: [...s.hudAlerts, { id, severity: 'caution' as const, category: 'RADIO', message: 'Red flag — choose your restart tyre.', icon: '📻', advice: true }],
       }))
       get().closePitPanel()   // releases a held plan stop with it
       return

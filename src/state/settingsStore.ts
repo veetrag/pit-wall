@@ -8,6 +8,8 @@ export type DriverNameFormat = 'code' | 'full'
 /** Spec 1.6 §10: 'cb' sets data-palette="cb" on the root, overriding only the tyre tokens. */
 export type TyrePalette = 'standard' | 'cb'
 export type TextSize = 'standard' | 'large'
+/** Spec 2.5 §5.2: whether this install has played or skipped First Call. */
+export type FirstCallFlag = 'unseen' | 'skipped' | 'played'
 
 export interface SettingsState {
   soundEnabled: boolean
@@ -28,6 +30,7 @@ export interface SettingsState {
   coachMarksSeen: boolean
   tyrePalette: TyrePalette
   textSize: TextSize
+  firstCall: FirstCallFlag
   coachSeen: Partial<Record<NewCoachMarkId, true>>
   setSoundEnabled: (v: boolean) => void
   setHapticsEnabled: (v: boolean) => void
@@ -40,6 +43,8 @@ export interface SettingsState {
   setCoachMarksSeen: (v: boolean) => void
   setTyrePalette: (v: TyrePalette) => void
   setTextSize: (v: TextSize) => void
+  /** Never downgrades 'played'. */
+  setFirstCall: (v: FirstCallFlag) => void
   markCoachSeen: (id: NewCoachMarkId) => void
   resetCoachSeen: () => void
   setAllCoachSeen: () => void
@@ -59,6 +64,7 @@ const K = {
   tyrePalette: 'settings.tyrePalette',
   textSize: 'settings.textSize',
   coachSeen: 'settings.coachSeen',
+  firstCall: 'settings.firstCall',
 }
 
 /**
@@ -99,6 +105,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   tyrePalette: 'standard',
   textSize: 'standard',
   coachSeen: {},
+  firstCall: 'unseen',
 
   setSoundEnabled(v) { set({ soundEnabled: v }); void Preferences.set({ key: K.sound, value: String(v) }) },
   setHapticsEnabled(v) { set({ hapticsEnabled: v }); void Preferences.set({ key: K.haptics, value: String(v) }) },
@@ -111,6 +118,10 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setCoachMarksSeen(v) { set({ coachMarksSeen: v }); void Preferences.set({ key: K.coachMarksSeen, value: String(v) }) },
   setTyrePalette(v) { set({ tyrePalette: v }); void Preferences.set({ key: K.tyrePalette, value: v }) },
   setTextSize(v) { set({ textSize: v }); void Preferences.set({ key: K.textSize, value: v }) },
+  setFirstCall(v) {
+    if (useSettingsStore.getState().firstCall === 'played') return
+    set({ firstCall: v }); void Preferences.set({ key: K.firstCall, value: v })
+  },
   markCoachSeen(id) {
     set(s => ({ coachSeen: { ...s.coachSeen, [id]: true } }))
     void Preferences.set({ key: K.coachSeen, value: JSON.stringify(useSettingsStore.getState().coachSeen) })
@@ -124,7 +135,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   async loadSettings() {
     const keys = Object.values(K)
     const results = await Promise.all(keys.map(k => Preferences.get({ key: k })))
-    const [sound, haptics, motion, simSpeed, proMode, skipStart, difficulty, driverNameFormat, coachMarksSeen, tyrePalette, textSize, coachSeen] = results.map(r => r.value)
+    const [sound, haptics, motion, simSpeed, proMode, skipStart, difficulty, driverNameFormat, coachMarksSeen, tyrePalette, textSize, coachSeen, firstCall] = results.map(r => r.value)
     set({
       soundEnabled:      sound     != null ? sound     === 'true' : true,
       hapticsEnabled:    haptics   != null ? haptics   === 'true' : true,
@@ -144,6 +155,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       tyrePalette:       tyrePalette === 'cb' ? 'cb' : 'standard',
       textSize:          textSize === 'large' ? 'large' : 'standard',
       coachSeen:         parseCoachSeen(coachSeen),
+      firstCall:         firstCall === 'skipped' || firstCall === 'played' ? firstCall : 'unseen',
     })
   },
 }))

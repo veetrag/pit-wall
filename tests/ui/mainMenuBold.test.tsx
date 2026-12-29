@@ -15,6 +15,7 @@ import { loadGameData } from '@data/validators'
 import { circuitTraitIds } from '@ui/kit'
 import { MainMenu } from '@ui/MainMenu'
 import { useSeasonStore } from '@state/seasonStore'
+import { useSettingsStore } from '@state/settingsStore'
 import { SAVE_KEY, SAVE_VERSION, type SeasonSnapshot } from '@state/seasonPersistence'
 
 const SAVED: SeasonSnapshot = {
@@ -38,7 +39,7 @@ describe('MainMenu — Race Day Bold', () => {
     render(<MainMenu />)
     expect(await screen.findByText(/ROUND 4 OF 12/)).toBeTruthy()
     expect(screen.getByLabelText('3 of 12 rounds done')).toBeTruthy()
-    expect(screen.getByText(/P2 · 43 pts/)).toBeTruthy()
+    expect(screen.getByText('P2 · 7 pts behind d_rival (P1)')).toBeTruthy()
     expect(screen.getByRole('img', { name: /Apex Racing car/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
   })
@@ -69,8 +70,10 @@ describe('MainMenu — Race Day Bold', () => {
   })
 
   it('shows NEW SEASON as the primary action and no race card without a save', async () => {
+    useSettingsStore.setState({ firstCall: 'played' })
     render(<MainMenu />)
-    expect(await screen.findByText('NEW SEASON')).toBeTruthy()
+    expect(await screen.findByText('START YOUR CAREER')).toBeTruthy()
+    expect(screen.getByText('NEW SEASON')).toBeTruthy()
     expect(screen.queryByText(/OF 12$/)).toBeNull()
   })
 

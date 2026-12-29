@@ -353,7 +353,8 @@ function GhostRow({ position, code, wide }: { position: number; code: string; wi
   )
 }
 
-export function TimingTower() {
+/** `maxRows` caps the compact window where the tower has less room (watch-only on a short phone). */
+export function TimingTower({ maxRows }: { maxRows?: number } = {}) {
   const raceState = useRaceStore(s => s.raceState)
   const config = useRaceStore(s => s.config)
   const phase = useRaceStore(s => s.phase)
@@ -460,7 +461,7 @@ export function TimingTower() {
   // Compact default: a fixed-size window of nearby rivals centred on the
   // player, clamped to the field so a P1 or P20 player still fills the window
   // instead of trailing off into empty space near an edge.
-  const windowSize = compactWindowSize(textSize)
+  const windowSize = Math.min(maxRows ?? Infinity, compactWindowSize(textSize))
   let visibleCars = sorted
   if (!expanded && player && totalCars > windowSize) {
     let start = player.position - Math.floor(windowSize / 2)

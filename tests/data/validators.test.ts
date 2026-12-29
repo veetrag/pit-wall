@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { loadGameData, TuningSchema } from '@data/validators'
+import { FirstCallSchema, loadGameData, TuningSchema } from '@data/validators'
 
 describe('loadGameData', () => {
   it('loads and validates all data files without throwing', () => {
@@ -98,5 +98,21 @@ describe('tuning.daily ranges', () => {
   })
   it('accepts the shipped ranges', () => {
     expect(TuningSchema.safeParse(base()).success).toBe(true)
+  })
+})
+
+describe('scenarios.firstCall (2.5 §5.1)', () => {
+  it('parses the shipped block', () => {
+    const fc = loadGameData().firstCall
+    expect(FirstCallSchema.safeParse(fc).success).toBe(true)
+    expect(fc).toMatchObject({ id: 'first_call', circuitId: 'bengaluru', playerDriverId: 'd_voss', kind: 'fade', goal: { position: 1 } })
+  })
+  it('rejects a block with no rivalPin', () => {
+    const { rivalPin: _, ...rest } = loadGameData().firstCall
+    expect(FirstCallSchema.safeParse(rest).success).toBe(false)
+  })
+  it('loads the playout length', () => {
+    // R7: round(remaining laps x 3.1) clamped to 25-32; LAP 46 leaves 11 laps -> 34 -> 32.
+    expect(loadGameData().tuning.firstCall.playoutSeconds).toBe(32)
   })
 })

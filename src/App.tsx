@@ -23,6 +23,8 @@ import { SprintResult } from './ui/SprintResult'
 import { Development } from './ui/Development'
 import { HowToPlay } from './ui/HowToPlay'
 import { RaceHUD } from './ui/RaceHUD'
+import { FirstCallBriefing } from './ui/FirstCallBriefing'
+import { FirstCallResult } from './ui/FirstCallResult'
 import { RaceResult } from './ui/RaceResult'
 import { Championship } from './ui/Championship'
 import { CareerRecord } from './ui/CareerRecord'
@@ -33,6 +35,7 @@ import { ScenarioResult } from './ui/ScenarioResult'
 import { RerunResult } from './ui/RerunResult'
 import { useAndroidBackButton } from './hooks/useAndroidBackButton'
 import { useAppVisibility } from './hooks/useAppVisibility'
+import { useBootRoute } from './hooks/useBootRoute'
 import { AppErrorBoundary } from './ui/AppErrorBoundary'
 import { setDebriefRunner } from './state/debriefStore'
 import { workerRunner } from './state/debriefWorkerRunner'
@@ -48,6 +51,8 @@ export default function App() {
   // Pause the race when the app leaves the screen -- the sim's timer keeps
   // running in the background otherwise.
   useAppVisibility()
+  // Until the saves are read, only the ink background shows.
+  const booted = useBootRoute()
 
   useEffect(() => {
     void loadSettings()
@@ -95,32 +100,42 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <div style={{ height: '100%', overflow: 'hidden', position: 'relative', background: 'var(--ink)' }}>
-        <RaceWatcher />
-        <AnimatePresence initial={false}>
-          {phase === 'menu' && <MainMenu key="menu" />}
-          {phase === 'grid' && <GridStats key="grid" />}
-          {phase === 'team_select' && <TeamSelect key="team_select" />}
-          {phase === 'driver_select' && <DriverSelect key="driver_select" />}
-          {phase === 'new_team_driver' && <DriverSelect key="new_team_driver" mode="new_team" />}
-          {phase === 'development' && <Development key="development" />}
-          {phase === 'race_setup' && <RaceSetup key="race_setup" />}
-          {phase === 'qualifying' && <Qualifying key="qualifying" />}
-          {phase === 'sprint_setup' && <SprintSetup key="sprint_setup" />}
-          {phase === 'sprint_racing' && <RaceHUD key="sprint_race" />}
-          {phase === 'sprint_result' && <SprintResult key="sprint_result" />}
-          {phase === 'how_to_play' && <HowToPlay key="how_to_play" />}
-          {phase === 'settings' && <SettingsScreen key="settings" />}
-          {phase === 'racing' && <RaceHUD key="race" />}
-          {phase === 'result' && <RaceResult key="result" />}
-          {phase === 'championship' && <Championship key="championship" />}
-          {phase === 'career' && <CareerRecord key="career" />}
-          {phase === 'career_stats' && <CareerStats key="career_stats" />}
-          {phase === 'scenario_select' && <ScenarioSelect key="scenario_select" />}
-          {phase === 'scenario_racing' && <RaceHUD key="scenario_race" />}
-          {phase === 'scenario_result' && <ScenarioResult key="scenario_result" />}
-          {phase === 'rerun_racing' && <RaceHUD key="rerun_race" rerun />}
-          {phase === 'rerun_result' && <RerunResult key="rerun_result" />}
-        </AnimatePresence>
+        {booted && (
+          <>
+            <RaceWatcher />
+            <AnimatePresence initial={false}>
+              {phase === 'menu' && <MainMenu key="menu" />}
+              {phase === 'grid' && <GridStats key="grid" />}
+              {phase === 'team_select' && <TeamSelect key="team_select" />}
+              {phase === 'driver_select' && <DriverSelect key="driver_select" />}
+              {phase === 'new_team_driver' && <DriverSelect key="new_team_driver" mode="new_team" />}
+              {phase === 'development' && <Development key="development" />}
+              {phase === 'race_setup' && <RaceSetup key="race_setup" />}
+              {phase === 'qualifying' && <Qualifying key="qualifying" />}
+              {phase === 'sprint_setup' && <SprintSetup key="sprint_setup" />}
+              {phase === 'sprint_racing' && <RaceHUD key="sprint_race" />}
+              {phase === 'sprint_result' && <SprintResult key="sprint_result" />}
+              {phase === 'how_to_play' && <HowToPlay key="how_to_play" />}
+              {phase === 'settings' && <SettingsScreen key="settings" />}
+              {phase === 'racing' && <RaceHUD key="race" />}
+              {phase === 'result' && <RaceResult key="result" />}
+              {phase === 'championship' && <Championship key="championship" />}
+              {phase === 'career' && <CareerRecord key="career" />}
+              {phase === 'career_stats' && <CareerStats key="career_stats" />}
+              {phase === 'scenario_select' && <ScenarioSelect key="scenario_select" />}
+              {phase === 'scenario_racing' && <RaceHUD key="scenario_race" />}
+              {phase === 'scenario_result' && <ScenarioResult key="scenario_result" />}
+              {phase === 'rerun_racing' && <RaceHUD key="rerun_race" rerun />}
+              {phase === 'rerun_result' && <RerunResult key="rerun_result" />}
+              {/* One key for both: the HUD must not remount when the call is made. */}
+              {(phase === 'first_call' || phase === 'first_call_racing') && <RaceHUD key="first_call" watchOnly />}
+              {phase === 'first_call_result' && <FirstCallResult key="first_call_result" />}
+            </AnimatePresence>
+            <AnimatePresence>
+              {phase === 'first_call' && <FirstCallBriefing key="briefing" />}
+            </AnimatePresence>
+          </>
+        )}
       </div>
     </AppErrorBoundary>
   )

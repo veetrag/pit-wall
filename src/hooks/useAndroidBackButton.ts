@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { App } from '@capacitor/app'
 import { useSeasonStore } from '@state/seasonStore'
 import { useReplayStore } from '@state/replayStore'
+import { useFirstCallStore } from '@state/firstCallStore'
 
 // Without a handler, Android's hardware back button finishes the activity from
 // any screen. On-device that was destructive rather than merely annoying: back
@@ -46,6 +47,18 @@ export function useAndroidBackButton() {
         case 'championship':
         case 'sprint_result':
         case 'sprint_setup':
+          return
+
+        // First Call (spec 2.5 §5.2): back at the briefing is SKIP, mid-race
+        // it is ignored like any race, and at the result it goes back to
+        // wherever First Call was opened from.
+        case 'first_call':
+          s.skipFirstCall()
+          return
+        case 'first_call_racing':
+          return
+        case 'first_call_result':
+          s.leaveFirstCall(useFirstCallStore.getState().origin === 'scenarios' ? 'scenario_select' : 'menu')
           return
 
         case 'grid':

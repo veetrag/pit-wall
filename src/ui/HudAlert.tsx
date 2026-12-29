@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useRaceStore } from '@state/raceStore'
 import { EASE, useReducedMotion } from '@ui/kit'
@@ -15,6 +15,8 @@ export type AlertMessage = {
    * position line supersedes a stale one (device bug, 2.1).
    */
   replaceKey?: string
+  /** Asks the player to do something: not shown where they have no controls (First Call). */
+  advice?: boolean
 }
 
 /*
@@ -33,16 +35,22 @@ const SEVERITY_TEXT: Record<AlertSeverity, string> = {
   urgent:  'var(--ink)',
 }
 
+const ALERT_MS = 4000
+
 function AlertBanner({ alert, onDismiss }: { alert: AlertMessage; onDismiss: () => void }) {
   const fill = SEVERITY_FILL[alert.severity]
   const text = SEVERITY_TEXT[alert.severity]
   const reduced = useReducedMotion()
 
-  // Auto-dismiss after 4s
+  // Auto-dismiss after 4s. The timer is started once per banner (the parent
+  // keys it on the alert id): `onDismiss` is a new function on every render,
+  // and the HUD re-renders every lap, which used to restart the 4 s for ever.
+  const dismissRef = useRef(onDismiss)
+  dismissRef.current = onDismiss
   useEffect(() => {
-    const t = setTimeout(onDismiss, 4000)
+    const t = setTimeout(() => dismissRef.current(), ALERT_MS)
     return () => clearTimeout(t)
-  }, [onDismiss])
+  }, [])
 
   const enter = reduced
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
@@ -98,11 +106,11 @@ function AlertBanner({ alert, onDismiss }: { alert: AlertMessage; onDismiss: () 
   )
 }
 
-export function HudAlert() {
+export function HudAlert({ watchOnly = false }: { watchOnly?: boolean }) {
   const alerts = useRaceStore(s => s.hudAlerts)
   const dismissAlert = useRaceStore(s => s.dismissAlert)
 
-  const top = alerts[0]
+  const top = watchOnly ? alerts.find(a => !a.advice) : alerts[0]
 
   return (
     <AnimatePresence>
